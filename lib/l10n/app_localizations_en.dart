@@ -3120,6 +3120,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get referralOther => 'Other';
 
   @override
+  String get metricsRefresh => 'Refresh';
+
+  @override
+  String get metricsActivity => 'Listing activity';
+
+  @override
+  String get metricsPublishers => 'Distinct publishers';
+
+  @override
+  String get metricsRespondedListings => 'Listings with a response signal';
+
+  @override
+  String get metricsFinishedListings => 'Completed listings';
+
+  @override
+  String get metricsPartial => 'Partial results';
+
+  @override
+  String get metricsPartialHint =>
+      'A read limit was reached or changes are pending. Counts cover loaded records. Rates are hidden.';
+
+  @override
+  String get metricsScope => 'Public listings';
+
+  @override
+  String get metricsScopeHint =>
+      'Only listings marked public are counted. Applications and chats are private, so response and match data are unavailable.';
+
+  @override
+  String get metricsMethod =>
+      'Response counts applications now in chat, matched or completed. Completion is the share of active and completed matches that are complete. A dash means there is no denominator.';
+
+  @override
+  String get feedbackStage => 'Step (optional)';
+
+  @override
+  String get feedbackAny => 'General';
+
+  @override
+  String get feedbackPublish => 'Posting a listing';
+
+  @override
+  String get feedbackReply => 'First reply';
+
+  @override
+  String get feedbackFinish => 'Completing help';
+
+  @override
   String get metricsTitle => 'Pilot metrics';
 
   @override
@@ -3881,7 +3929,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedbackPrivacyNote =>
-      'Only what you write here is sent, plus the app version, platform and language. Your account and listings are not attached.';
+      'Your selections and text, app version, platform and language are sent via Formspree. Your account and listings are not attached.';
 
   @override
   String get feedbackCategorySuggestion => 'Suggestion';

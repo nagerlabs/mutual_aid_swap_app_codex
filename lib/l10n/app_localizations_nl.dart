@@ -3135,6 +3135,54 @@ class AppLocalizationsNl extends AppLocalizations {
   String get referralOther => 'Anders';
 
   @override
+  String get metricsRefresh => 'Vernieuwen';
+
+  @override
+  String get metricsActivity => 'Advertentieactiviteit';
+
+  @override
+  String get metricsPublishers => 'Unieke plaatsers';
+
+  @override
+  String get metricsRespondedListings => 'Advertenties met een reactiesignaal';
+
+  @override
+  String get metricsFinishedListings => 'Afgeronde advertenties';
+
+  @override
+  String get metricsPartial => 'Gedeeltelijke resultaten';
+
+  @override
+  String get metricsPartialHint =>
+      'De leeslimiet is bereikt of wijzigingen zijn nog niet opgeslagen. Alleen geladen gegevens tellen mee. Percentages zijn verborgen.';
+
+  @override
+  String get metricsScope => 'Openbare advertenties';
+
+  @override
+  String get metricsScopeHint =>
+      'Alleen als openbaar gemarkeerde advertenties tellen mee. Aanmeldingen en chats zijn privé. Reacties en matches zijn daarom niet zichtbaar.';
+
+  @override
+  String get metricsMethod =>
+      'Reacties tellen aanmeldingen met een chat, actieve match of afronding. Het afrondingspercentage is het aandeel afgeronde matches van alle actieve en afgeronde matches. Een streepje betekent dat er geen basis voor de berekening is.';
+
+  @override
+  String get feedbackStage => 'Stap (optioneel)';
+
+  @override
+  String get feedbackAny => 'Algemeen';
+
+  @override
+  String get feedbackPublish => 'Advertentie plaatsen';
+
+  @override
+  String get feedbackReply => 'Eerste reactie';
+
+  @override
+  String get feedbackFinish => 'Hulp afronden';
+
+  @override
   String get metricsTitle => 'Pilotcijfers';
 
   @override
@@ -3897,7 +3945,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get feedbackPrivacyNote =>
-      'Alleen wat je hier schrijft wordt verstuurd, plus appversie, platform en taal. Je account en advertenties worden niet meegestuurd.';
+      'Je keuzes en tekst, appversie, platform en taal worden via Formspree verzonden. Je account en advertenties worden niet meegestuurd.';
 
   @override
   String get feedbackCategorySuggestion => 'Suggestie';

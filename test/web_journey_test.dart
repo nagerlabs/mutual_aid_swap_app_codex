@@ -9,6 +9,8 @@ import 'package:mutual_aid_swap_app/core/saved_search.dart';
 import 'package:mutual_aid_swap_app/core/repositories/personal_repository.dart';
 import 'package:mutual_aid_swap_app/ui/screens/saved_searches_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/feedback_screen.dart';
+import 'package:mutual_aid_swap_app/core/metrics.dart';
+import 'package:mutual_aid_swap_app/ui/screens/pilot_metrics_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/chat_composer.dart';
 import 'package:mutual_aid_swap_app/core/weekly_digest.dart';
 import 'package:mutual_aid_swap_app/core/models/request_model.dart';
@@ -762,6 +764,28 @@ void main() {
       expect(store.savedSearches, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
     });
+    testWidgets('Pilot report recovers and marks partial data at 350px $locale',
+        (tester) async {
+      var calls = 0;
+      await show(tester, PilotMetricsScreen(load: () async {
+        if (++calls == 1) throw StateError('offline');
+        return computePilotMetrics(
+            users: [],
+            listings: [],
+            applications: [],
+            publicOnly: true,
+            partial: true);
+      }), locale, 350);
+      final t =
+          AppLocalizations.of(tester.element(find.byType(PilotMetricsScreen)))!;
+      await tester.tap(find.text(t.commonRetry));
+      await tester.pumpAndSettle();
+      expect(calls, 2);
+      expect(find.text(t.metricsPartial), findsOneWidget);
+      expect(find.text(t.metricsScope), findsOneWidget);
+      expect(find.text(t.metricsResponseRate), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
     testWidgets('Feedback validation at 350px $locale', (tester) async {
       await show(tester, const FeedbackScreen(), locale, 350);
       final t =
@@ -779,6 +803,10 @@ void main() {
       await tester.tap(bug);
       await tester.pumpAndSettle();
       expect(tester.widget<ChoiceChip>(bug).selected, isTrue);
+      await tap(t.feedbackAny);
+      await tester.tap(find.text(t.feedbackReply).last);
+      await tester.pumpAndSettle();
+      expect(find.text(t.feedbackReply), findsOneWidget);
       await tap(t.feedbackSend);
       expect(find.text(t.feedbackMessageRequired), findsOneWidget);
       await tap(t.feedbackContact);

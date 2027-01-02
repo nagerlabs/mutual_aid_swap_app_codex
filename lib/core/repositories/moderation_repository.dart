@@ -3,7 +3,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../deleted_listings.dart';
 import '../demo/demo_store.dart';
 import '../metrics.dart';
-import '../models/application_model.dart';
 import '../models/community_model.dart';
 import '../models/request_model.dart';
 import '../models/user_model.dart';
@@ -418,9 +417,8 @@ class ModerationRepository {
     await _db.collection('banned').doc(uid).delete();
   }
 
-  /// Pilot metrics from existing data (admin-only in practice:
-  /// applications/users list rules allow admins; demo computes
-  /// from the local store). Bounded reads: newest 1000 of each.
+  /// Load only on demand. Share reads across the overview and communities.
+  /// One sentinel document distinguishes an exact limit from truncation.
   Future<PilotMetrics> loadMetrics() async {
     if (_demo) {
       final store = DemoStore.instance;
@@ -428,66 +426,48 @@ class ModerationRepository {
         users: [store.demoUser()],
         listings: store.requests,
         applications: store.applications,
-      );
-    }
-    final listingsSnap = await _db
-        .collection('requests')
-        .orderBy('createdAt', descending: true)
-        .limit(1000)
-        .get();
-    final appsSnap = await _db.collection('applications').limit(1000).get();
-    final usersSnap = await _db.collection('users').limit(1000).get();
-    return computePilotMetrics(
-      users: usersSnap.docs
-          .map((d) => UserModel.fromJson(d.data(), uid: d.id))
-          .toList(),
-      listings: listingsSnap.docs
-          .map((d) => RequestModel.fromJson(d.data(), id: d.id))
-          .toList(),
-      applications: appsSnap.docs
-          .map((d) => ApplicationModel.fromJson(d.data(), id: d.id))
-          .toList(),
-    );
-  }
-
-  /// Per-community pilot metrics (members/listings/completed/
-  /// response rate) for the admin pilot view. Admin rules allow
-  /// reading every listing/application/community.
-  Future<List<CommunityPilotMetrics>> loadCommunityMetrics() async {
-    if (_demo) {
-      final store = DemoStore.instance;
-      return computeCommunityMetrics(
         communities: [
           for (final c in store.communities)
             (id: c.id, name: c.name, members: c.memberCount),
         ],
-        listings: store.requests,
-        applications: store.applications,
       );
     }
-    final communitiesSnap =
-        await _db.collection('communities').limit(200).get();
-    final listingsSnap = await _db
-        .collection('requests')
-        .orderBy('createdAt', descending: true)
-        .limit(1000)
-        .get();
-    final appsSnap = await _db.collection('applications').limit(1000).get();
-    return computeCommunityMetrics(
+    const limit = 1000;
+    const groupLimit = 200;
+    var partial = false;
+    Future<List<T>> read<T>(String collection, int cap,
+        T Function(Map<String, dynamic>, String) decode) async {
+      Query<Map<String, dynamic>> query = _db.collection(collection);
+      if (collection == 'requests') {
+        query = query.where('visibility', isEqualTo: 'public');
+      }
+      final snap = await query
+          .limit(cap + 1)
+          .get(const GetOptions(source: Source.server));
+      if (snap.docs.length > cap || snap.metadata.hasPendingWrites) {
+        partial = true;
+      }
+      return snap.docs.take(cap).map((d) => decode(d.data(), d.id)).toList();
+    }
+
+    final listings = await read(
+        'requests', limit, (data, id) => RequestModel.fromJson(data, id: id));
+    // Moderators have no global application access. Report-specific grants
+    // are never used for analytics. Only explicit public listings are counted.
+    final users = await read(
+        'users', limit, (data, id) => UserModel.fromJson(data, uid: id));
+    final groups = await read('communities', groupLimit,
+        (data, id) => CommunityModel.fromJson(data, id: id));
+    return computePilotMetrics(
+      users: users,
+      listings: listings,
+      applications: const [],
+      partial: partial,
+      publicOnly: true,
       communities: [
-        for (final d in communitiesSnap.docs)
-          (
-            id: d.id,
-            name: CommunityModel.fromJson(d.data(), id: d.id).name,
-            members: CommunityModel.fromJson(d.data(), id: d.id).memberCount,
-          ),
+        for (final c in groups)
+          (id: c.id, name: c.name, members: c.memberCount),
       ],
-      listings: listingsSnap.docs
-          .map((d) => RequestModel.fromJson(d.data(), id: d.id))
-          .toList(),
-      applications: appsSnap.docs
-          .map((d) => ApplicationModel.fromJson(d.data(), id: d.id))
-          .toList(),
     );
   }
 }

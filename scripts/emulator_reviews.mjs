@@ -171,3 +171,30 @@ await write(noticePath,cancellation,owner);
 await write(noticePath,cancellation,owner,403);
 await write('users/'+other.localId+'/notifications/cancelled_listing_123',cancellation,owner,403);
 console.log('8 cancellation checks passed');
+
+// Pilot aggregates use only public listings and never read private applications.
+const moderator = await user();
+await write('admins/'+moderator.localId, {enabled:true});
+await write('requests/pilot_shared', {visibility:'public',ownerId:owner.localId});
+await write('requests/pilot_private', {visibility:'community',communityId:'pilot',ownerId:owner.localId});
+async function pilotQuery(collectionId, expected, where, actor=moderator) {
+  const response = await fetch('http://'+db+'/v1/'+root+':runQuery', {
+    method:'POST',
+    headers:{Authorization:'Bearer '+actor.idToken,'Content-Type':'application/json'},
+    body:JSON.stringify({structuredQuery:{from:[{collectionId}],where,
+      limit:collectionId==='communities'?201:1001}})
+  });
+  assert.equal(response.status,expected,collectionId);
+  return response.json();
+}
+await pilotQuery('users',403,undefined,guest);
+await pilotQuery('users',200);
+await pilotQuery('communities',200);
+await pilotQuery('applications',403);
+await pilotQuery('requests',403);
+const publicRows = await pilotQuery('requests',200,{fieldFilter:{
+  field:{fieldPath:'visibility'},op:'EQUAL',value:{stringValue:'public'}
+}});
+assert.ok(publicRows.some(r=>r.document?.name.endsWith('/pilot_shared')));
+assert.ok(!publicRows.some(r=>r.document?.name.endsWith('/pilot_private')));
+console.log('6 pilot query checks passed');

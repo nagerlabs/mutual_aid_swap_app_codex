@@ -3148,6 +3148,54 @@ class AppLocalizationsDe extends AppLocalizations {
   String get referralOther => 'Sonstiges';
 
   @override
+  String get metricsRefresh => 'Aktualisieren';
+
+  @override
+  String get metricsActivity => 'Anzeigenaktivität';
+
+  @override
+  String get metricsPublishers => 'Personen mit Anzeigen';
+
+  @override
+  String get metricsRespondedListings => 'Anzeigen mit Reaktion';
+
+  @override
+  String get metricsFinishedListings => 'Abgeschlossene Anzeigen';
+
+  @override
+  String get metricsPartial => 'Teilergebnisse';
+
+  @override
+  String get metricsPartialHint =>
+      'Das Leselimit wurde erreicht oder Änderungen stehen aus. Nur geladene Daten zählen. Prozentwerte sind ausgeblendet.';
+
+  @override
+  String get metricsScope => 'Öffentliche Anzeigen';
+
+  @override
+  String get metricsScopeHint =>
+      'Nur als öffentlich markierte Anzeigen zählen. Bewerbungen und Chats sind privat. Deshalb fehlen Daten zu Antworten und Vermittlungen.';
+
+  @override
+  String get metricsMethod =>
+      'Als Antwort zählen Bewerbungen im Chat, mit aktiver oder abgeschlossener Vermittlung. Die Abschlussquote bezieht sich auf aktive und abgeschlossene Vermittlungen. Ein Strich steht für fehlende Berechnungsdaten.';
+
+  @override
+  String get feedbackStage => 'Schritt (optional)';
+
+  @override
+  String get feedbackAny => 'Allgemein';
+
+  @override
+  String get feedbackPublish => 'Anzeige erstellen';
+
+  @override
+  String get feedbackReply => 'Erste Antwort';
+
+  @override
+  String get feedbackFinish => 'Hilfe abschließen';
+
+  @override
   String get metricsTitle => 'Pilot-Kennzahlen';
 
   @override
@@ -3913,7 +3961,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get feedbackPrivacyNote =>
-      'Gesendet wird nur, was du hier schreibst, plus App-Version, Plattform und Sprache. Dein Konto und deine Anzeigen werden nicht angehängt.';
+      'Deine Auswahl und Eingaben, App-Version, Plattform und Sprache werden über Formspree gesendet. Konto und Anzeigen werden nicht angehängt.';
 
   @override
   String get feedbackCategorySuggestion => 'Vorschlag';

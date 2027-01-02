@@ -3103,6 +3103,54 @@ class AppLocalizationsTr extends AppLocalizations {
   String get referralOther => 'Diğer';
 
   @override
+  String get metricsRefresh => 'Yenile';
+
+  @override
+  String get metricsActivity => 'İlan hareketleri';
+
+  @override
+  String get metricsPublishers => 'İlan veren kişiler';
+
+  @override
+  String get metricsRespondedListings => 'Yanıt işareti olan ilanlar';
+
+  @override
+  String get metricsFinishedListings => 'Tamamlanan ilanlar';
+
+  @override
+  String get metricsPartial => 'Kısmi sonuçlar';
+
+  @override
+  String get metricsPartialHint =>
+      'Okuma sınırına ulaşıldı veya kaydedilmemiş değişiklikler var. Sayılar yüklenen kayıtları kapsıyor. Oranlar gizlendi.';
+
+  @override
+  String get metricsScope => 'Herkese açık ilanlar';
+
+  @override
+  String get metricsScopeHint =>
+      'Yalnızca herkese açık olarak işaretlenmiş ilanlar sayılır. Başvuru ve sohbetler gizli olduğu için yanıt ve eşleşme verileri gösterilmez.';
+
+  @override
+  String get metricsMethod =>
+      'Yanıt oranı, sohbet, aktif eşleşme veya tamamlanma durumundaki başvuruların payıdır. Tamamlanma oranı, aktif ve tamamlanan eşleşmeler içindeki tamamlananların payıdır. Çizgi, hesaplama için veri olmadığını gösterir.';
+
+  @override
+  String get feedbackStage => 'Aşama (isteğe bağlı)';
+
+  @override
+  String get feedbackAny => 'Genel';
+
+  @override
+  String get feedbackPublish => 'İlan verme';
+
+  @override
+  String get feedbackReply => 'İlk yanıt';
+
+  @override
+  String get feedbackFinish => 'Yardımı tamamlama';
+
+  @override
   String get metricsTitle => 'Pilot metrikleri';
 
   @override
@@ -3862,7 +3910,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get feedbackPrivacyNote =>
-      'Sadece buraya yazdıkların, uygulama sürümü, platform ve dil gönderilir. Hesabın ve ilanların eklenmez.';
+      'Formda seçtiklerin ve yazdıkların, uygulama sürümü, platform ve dil Formspree üzerinden iletilir. Hesabın ve ilanların eklenmez.';
 
   @override
   String get feedbackCategorySuggestion => 'Öneri';

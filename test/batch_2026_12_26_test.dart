@@ -126,6 +126,40 @@ void main() {
   });
 
   group('pilot metrics', () {
+    test('Count unique publishers and listings, suppress unavailable rates',
+        () {
+      final rows = [listing().copyWith(status: 'completed'), listing(id: 'r2')];
+      final apps = [
+        for (final id in ['a', 'b'])
+          ApplicationModel(
+              id: id,
+              requestId: 'r1',
+              ownerId: 'other',
+              applicantId: id,
+              status: 'active')
+      ];
+      PilotMetrics report({bool partial = false, bool publicOnly = false}) =>
+          computePilotMetrics(
+              users: [],
+              listings: rows,
+              applications: apps,
+              partial: partial,
+              publicOnly: publicOnly);
+      final full = report();
+      expect(full.publishers, 1);
+      expect(full.listingsWithResponse, 1);
+      expect(full.listingsWithCompletion, 1);
+      expect(full.completionRate, 0);
+      expect(report(partial: true).responseRate, isNull);
+      expect(report(partial: true).completionRate, isNull);
+      expect(report(publicOnly: true).applications, 0);
+      expect(report(publicOnly: true).responseRate, isNull);
+      final empty =
+          computePilotMetrics(users: [], listings: [], applications: []);
+      expect(empty.responseRate, isNull);
+      expect(empty.completionRate, isNull);
+    });
+
     test('counts, rates and referral sources', () {
       final m = computePilotMetrics(
         users: [

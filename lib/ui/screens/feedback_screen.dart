@@ -19,6 +19,15 @@ class FeedbackScreen extends StatefulWidget {
 
 class _FeedbackScreenState extends State<FeedbackScreen> {
   String _category = 'suggestion';
+  int _step = 0;
+  List<String> _steps(AppLocalizations t) =>
+      [t.feedbackStage, t.feedbackPublish, t.feedbackReply, t.feedbackFinish];
+
+  String _subject(AppLocalizations t) {
+    final category = _categoryLabels(t)[_category]!;
+    return _step == 0 ? category : '$category · ${_steps(t)[_step]}';
+  }
+
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _message = TextEditingController();
@@ -45,7 +54,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
   /// No url_launcher dependency in this app: the email fallback copies
   /// the composed feedback so the user can paste it into any mail app.
   Future<void> _copyForEmail(AppLocalizations l10n) async {
-    final label = _categoryLabels(l10n)[_category] ?? _category;
+    final label = _subject(l10n);
     final body = StringBuffer('[Elver] $label\n\n');
     if (_name.text.trim().isNotEmpty) {
       body.writeln(_name.text.trim());
@@ -84,7 +93,7 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
       return;
     }
     FocusScope.of(context).unfocus();
-    final label = _categoryLabels(l10n)[_category] ?? _category;
+    final label = _subject(l10n);
     setState(() {
       _sending = true;
       _showError = false;
@@ -185,6 +194,20 @@ class _FeedbackScreenState extends State<FeedbackScreen> {
                       ? null
                       : (_) => setState(() => _category = entry.key)),
           ]),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<int>(
+              initialValue: _step,
+              isExpanded: true,
+              decoration: field(t.feedbackStage, null),
+              items: [
+                for (final (index, label) in _steps(t).indexed)
+                  DropdownMenuItem(
+                      value: index,
+                      child: Text(index == 0 ? t.feedbackAny : label)),
+              ],
+              onChanged: _sending
+                  ? null
+                  : (value) => setState(() => _step = value ?? 0)),
           const SizedBox(height: 12),
           TextField(
               controller: _message,

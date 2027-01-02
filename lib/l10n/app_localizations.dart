@@ -5637,6 +5637,96 @@ abstract class AppLocalizations {
   /// **'Other'**
   String get referralOther;
 
+  /// No description provided for @metricsRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get metricsRefresh;
+
+  /// No description provided for @metricsActivity.
+  ///
+  /// In en, this message translates to:
+  /// **'Listing activity'**
+  String get metricsActivity;
+
+  /// No description provided for @metricsPublishers.
+  ///
+  /// In en, this message translates to:
+  /// **'Distinct publishers'**
+  String get metricsPublishers;
+
+  /// No description provided for @metricsRespondedListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Listings with a response signal'**
+  String get metricsRespondedListings;
+
+  /// No description provided for @metricsFinishedListings.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed listings'**
+  String get metricsFinishedListings;
+
+  /// No description provided for @metricsPartial.
+  ///
+  /// In en, this message translates to:
+  /// **'Partial results'**
+  String get metricsPartial;
+
+  /// No description provided for @metricsPartialHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A read limit was reached or changes are pending. Counts cover loaded records. Rates are hidden.'**
+  String get metricsPartialHint;
+
+  /// No description provided for @metricsScope.
+  ///
+  /// In en, this message translates to:
+  /// **'Public listings'**
+  String get metricsScope;
+
+  /// No description provided for @metricsScopeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only listings marked public are counted. Applications and chats are private, so response and match data are unavailable.'**
+  String get metricsScopeHint;
+
+  /// No description provided for @metricsMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Response counts applications now in chat, matched or completed. Completion is the share of active and completed matches that are complete. A dash means there is no denominator.'**
+  String get metricsMethod;
+
+  /// No description provided for @feedbackStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Step (optional)'**
+  String get feedbackStage;
+
+  /// No description provided for @feedbackAny.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get feedbackAny;
+
+  /// No description provided for @feedbackPublish.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting a listing'**
+  String get feedbackPublish;
+
+  /// No description provided for @feedbackReply.
+  ///
+  /// In en, this message translates to:
+  /// **'First reply'**
+  String get feedbackReply;
+
+  /// No description provided for @feedbackFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Completing help'**
+  String get feedbackFinish;
+
   /// No description provided for @metricsTitle.
   ///
   /// In en, this message translates to:
@@ -6954,7 +7044,7 @@ abstract class AppLocalizations {
   /// No description provided for @feedbackPrivacyNote.
   ///
   /// In en, this message translates to:
-  /// **'Only what you write here is sent, plus the app version, platform and language. Your account and listings are not attached.'**
+  /// **'Your selections and text, app version, platform and language are sent via Formspree. Your account and listings are not attached.'**
   String get feedbackPrivacyNote;
 
   /// No description provided for @feedbackCategorySuggestion.
