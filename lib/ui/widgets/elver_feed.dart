@@ -70,7 +70,8 @@ class ElverTopBar extends StatelessWidget {
                     const SizedBox(width: 4),
                   ],
                   Flexible(
-                      child: Text(city.isEmpty ? t.setMyCity : city,
+                      child: Text(city.isEmpty ? t.feedCity : city,
+                          semanticsLabel: city.isEmpty ? t.setMyCity : city,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(

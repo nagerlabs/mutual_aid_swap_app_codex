@@ -2791,6 +2791,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lege zuerst deine Stadt fest, damit der Entfernungsfilter funktioniert.';
 
   @override
+  String get feedCity => 'Meine Stadt';
+
+  @override
   String get setMyCity => 'Meine Stadt festlegen';
 
   @override

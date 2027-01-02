@@ -1028,6 +1028,7 @@
   "signUpPrivacyPrefix": "Hesap oluşturarak şunu kabul edersin: ",
   "sessionExpired": "Oturumun sona erdi. Lütfen tekrar giriş yap.",
   "radiusNeedsLocation": "Mesafe filtresi için önce şehrini ayarla.",
+  "feedCity": "Şehrim",
   "setMyCity": "Şehrimi ayarla",
   "ownStatusPending": "İlan sahibinin yanıtını bekliyorsun.",
   "ownStatusChatting": "Bu ilan hakkında sahibiyle sohbet ediyorsun.",

@@ -5031,6 +5031,12 @@ abstract class AppLocalizations {
   /// **'Set your city first so distance filtering can work.'**
   String get radiusNeedsLocation;
 
+  /// No description provided for @feedCity.
+  ///
+  /// In en, this message translates to:
+  /// **'My city'**
+  String get feedCity;
+
   /// No description provided for @setMyCity.
   ///
   /// In en, this message translates to:

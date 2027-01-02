@@ -1028,6 +1028,7 @@
   "signUpPrivacyPrefix": "Mit der Kontoerstellung stimmst du unserer ",
   "sessionExpired": "Deine Sitzung ist beendet. Bitte melde dich erneut an.",
   "radiusNeedsLocation": "Lege zuerst deine Stadt fest, damit der Entfernungsfilter funktioniert.",
+  "feedCity": "Meine Stadt",
   "setMyCity": "Meine Stadt festlegen",
   "ownStatusPending": "Du wartest auf eine Antwort zu deiner Anfrage.",
   "ownStatusChatting": "Du chattest mit der Eigentümerin/dem Eigentümer über dieses Angebot.",

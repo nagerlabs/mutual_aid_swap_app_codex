@@ -1158,6 +1158,7 @@
   "signUpPrivacyPrefix": "By creating an account you agree to our ",
   "sessionExpired": "Your session ended. Please sign in again.",
   "radiusNeedsLocation": "Set your city first so distance filtering can work.",
+  "feedCity": "My city",
   "setMyCity": "Set my city",
   "ownStatusPending": "Waiting for a reply from the person who posted this.",
   "ownStatusChatting": "You are chatting with the owner about this listing.",

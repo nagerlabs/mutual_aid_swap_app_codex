@@ -1028,6 +1028,7 @@
   "signUpPrivacyPrefix": "Door een account te maken ga je akkoord met ons ",
   "sessionExpired": "Je sessie is beëindigd. Log opnieuw in.",
   "radiusNeedsLocation": "Stel eerst je stad in zodat afstandsfiltering werkt.",
+  "feedCity": "Mijn stad",
   "setMyCity": "Mijn stad instellen",
   "ownStatusPending": "Je wacht op antwoord van de plaatser.",
   "ownStatusChatting": "Je chat met de eigenaar over deze vermelding.",

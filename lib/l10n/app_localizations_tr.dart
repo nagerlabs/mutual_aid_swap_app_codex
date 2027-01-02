@@ -2750,6 +2750,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get radiusNeedsLocation => 'Mesafe filtresi için önce şehrini ayarla.';
 
   @override
+  String get feedCity => 'Şehrim';
+
+  @override
   String get setMyCity => 'Şehrimi ayarla';
 
   @override

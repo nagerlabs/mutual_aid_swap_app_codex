@@ -3060,7 +3060,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           Text(l10n.verifyEmailBody,
               style: TextStyle(fontSize: 12.5, color: muted, height: 1.35)),
           const SizedBox(height: 10),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               FilledButton(
                 onPressed: _verifyBusy
@@ -3083,11 +3086,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         }
                       },
                 style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFBF360C)),
+                    backgroundColor: const Color(0xFFBF360C),
+                    foregroundColor: Colors.white),
                 child: Text(l10n.verifyEmailResend),
               ),
-              const SizedBox(width: 8),
               TextButton(
+                style: TextButton.styleFrom(
+                    foregroundColor: const Color(0xFF00594C)),
                 onPressed: _verifyBusy
                     ? null
                     : () async {

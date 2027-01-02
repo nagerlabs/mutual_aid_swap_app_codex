@@ -401,7 +401,9 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
       _reflectStatus([applicationId], status);
       return;
     }
-    await _db.runTransaction((txn) async {
+    // FlutterFire web wraps exceptions thrown inside the JS callback.
+    // Return a read-only outcome from the final transaction attempt.
+    final full = await _db.runTransaction<bool>((txn) async {
       final appSnap = await txn.get(ref);
       final app = appSnap.data();
       if (app == null) throw StateError('application-missing');
@@ -431,7 +433,7 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
           capacity: capacity,
           applicantId: applicantId,
         )) {
-          throw const CapacityFullException();
+          return true;
         }
         txn.update(ref, {'status': status, 'rsvp': FieldValue.delete()});
         if (!participants.contains(applicantId)) {
@@ -439,10 +441,10 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
             'participants': [...participants, applicantId],
           });
         }
-        return;
+        return false;
       }
       txn.update(ref, {'status': status, 'rsvp': FieldValue.delete()});
-      if (listing == null) return;
+      if (listing == null) return false;
       if ((status == ApplicationStatus.removed ||
               status == ApplicationStatus.withdrawn) &&
           participants.contains(applicantId)) {
@@ -459,7 +461,9 @@ class ApplicationRepositoryImpl implements ApplicationRepository {
         // participant is resolved).
         txn.update(listingRef, {'status': 'completed'});
       }
+      return false;
     });
+    if (full) throw const CapacityFullException();
     _reflectStatus([applicationId], status);
   }
 

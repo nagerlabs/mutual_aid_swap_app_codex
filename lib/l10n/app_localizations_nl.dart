@@ -2780,6 +2780,9 @@ class AppLocalizationsNl extends AppLocalizations {
       'Stel eerst je stad in zodat afstandsfiltering werkt.';
 
   @override
+  String get feedCity => 'Mijn stad';
+
+  @override
   String get setMyCity => 'Mijn stad instellen';
 
   @override

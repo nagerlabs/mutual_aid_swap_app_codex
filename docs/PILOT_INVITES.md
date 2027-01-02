@@ -2,7 +2,7 @@
 
 Copy-paste texts for inviting pilot neighbours. Replace the link
 with the in-app invite link (Settings → Invite friends, QR included)
-or a campaign tag, e.g. `https://elver.web.app/get?ref=poster`
+or a campaign tag, e.g. `https://elver-codex.web.app/get?ref=poster`
 — the tag is stored as the new user's referral source and shows up
 in Moderation → Pilot metrics.
 
@@ -10,22 +10,22 @@ in Moderation → Pilot metrics.
 
 **EN:** Hi! We're trying Elver in our neighbourhood — a free app to
 ask neighbours for help or offer what you can (a ladder, bike repair,
-groceries, company). Join here: https://elver.web.app/get?ref=invite
+groceries, company). Join here: https://elver-codex.web.app/get?ref=invite
 
 **TR:** Merhaba! Mahallemizde Elver'i deniyoruz — komşulardan yardım
 istemek veya yardım teklif etmek için ücretsiz bir uygulama
 (merdiven, bisiklet tamiri, alışveriş, sohbet). Buradan katıl:
-https://elver.web.app/get?ref=invite
+https://elver-codex.web.app/get?ref=invite
 
 **NL:** Hoi! We proberen Elver in onze buurt — een gratis app om
 buren om hulp te vragen of aan te bieden wat je kunt (een ladder,
 fietsreparatie, boodschappen, gezelschap). Doe mee:
-https://elver.web.app/get?ref=invite
+https://elver-codex.web.app/get?ref=invite
 
 **DE:** Hallo! Wir probieren Elver in unserer Nachbarschaft — eine
 kostenlose App, um Nachbarn um Hilfe zu bitten oder anzubieten, was
 du kannst (Leiter, Fahrradreparatur, Einkäufe, Gesellschaft). Mach
-mit: https://elver.web.app/get?ref=invite
+mit: https://elver-codex.web.app/get?ref=invite
 
 ## Poster / flyer (print with the in-app QR code)
 
@@ -56,14 +56,14 @@ post a request or an offer, chat with interested neighbours, pick
 who fits, and rate the help afterwards. It works in the browser and
 installs to your home screen; Android app coming soon. Feedback
 welcome — especially what would make you use it weekly.
-https://elver.web.app/get?ref=social
+https://elver-codex.web.app/get?ref=social
 
 **TR:** Bölgemiz için küçük bir dayanışma uygulaması olan Elver'i
 pilot olarak deniyoruz: istek veya teklif yayınla, ilgilenen
 komşularla sohbet et, uygun kişiyi seç, yardımı puanla. Tarayıcıda
 çalışır, ana ekrana eklenir; Android uygulaması yakında. Geri
 bildirimlerinizi bekliyoruz — özellikle her hafta kullanmanızı ne
-sağlardı? https://elver.web.app/get?ref=social
+sağlardı? https://elver-codex.web.app/get?ref=social
 
 ## Community pilot (Eindhoven neighbourhood)
 

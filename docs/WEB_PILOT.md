@@ -1,0 +1,27 @@
+# Yerel web pilotu
+
+Chrome, Node.js, Flutter, Firebase CLI ve emülatörlerin desteklediği Java sürümü gerekir. Depo kökünden PowerShell ile çalıştır. Java PATH üzerinde olmalı.
+
+```powershell
+npm install --prefix ../elver-pilot-tools --ignore-scripts --no-fund --no-audit playwright-core@1.55.1
+$env:NODE_PATH=(Resolve-Path ../elver-pilot-tools/node_modules).Path
+flutter build web --target test/pilot_web.dart --output build/pilot --release --no-pub --no-wasm-dry-run
+if ($LASTEXITCODE -eq 0) {
+  firebase emulators:exec --project demo-elver --only auth,firestore "node scripts/browser_pilot.mjs"
+}
+```
+
+Pilot derlemesi yalnızca 127.0.0.1 üzerinde çalışır. Yerel test köprüsünü içerir. Hosting için yalnızca normal uygulama girişinden üretilen `build/web` kullanılmalı. Ekran görüntüleri `build/pilot` altında kalır. Emülatör uyarısı alt çubuğu kısmen kapatabilir.
+
+## Kapsam
+
+- Ayrı Chrome profillerinde EN 1340, TR 390, DE 350 koyu, NL 375 koyu ve %135 yazı. Davet sayfasının genişliği, klavyeyle uygulamaya geçiş ve ref parametresi kontrol edilir.
+- İlan, başvuru, seçim, buluşma, tamamlama, karşılıklı değerlendirme, kapalı arşivde yazma engeli ve onayla yeniden açma.
+- Bir ilan sahibi aynı anda iki adayı seçtiğinde son yerin yalnızca bir kişiye verilmesi ve katılımcıların başvuru durumlarıyla eşleşmesi.
+- Grup iptali, süre sonu, ağ kesintisinde özel ilanı gizleme, üyelik kaybından sonra eski bağlantıyı reddetme ve engellenen gönderenin mesaj yazamaması.
+
+Davet geçişinden sonra iş akışları uygulamanın gerçek veri katmanını kullanır. Kimlikler emülatörde anonimdir. Her düğmeye tıklanan bir kullanıcı testi veya canlı hesap doğrulaması yapılmaz.
+
+## İzinli hesaplarla kalan kontrol
+
+Test sitesinde ayrı profillerde iki test hesabıyla davetten başlayıp aynı akışı arayüzden tekrarla. Kayıt, e-posta doğrulaması, bağlantıdan dönüş, klavye odağı ve alt menü erişimini kontrol et. İlanları test olarak işaretle ve deneme sonunda kapat. Sürüm, tarayıcı, genişlik ve sonucu kaydet. Hesap bilgilerini ve kişisel verileri kayda ekleme.
