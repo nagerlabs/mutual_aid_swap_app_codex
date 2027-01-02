@@ -24,6 +24,12 @@ Pilot derlemesi yalnızca 127.0.0.1 üzerinde çalışır. Yerel test köprüsü
 
 Davet geçişinden sonra iş akışları uygulamanın gerçek veri katmanını kullanır. Kimlikler yerel Auth emülatöründedir. Türkçe profilde iki sekme aynı geçici emülatör hesabına giriş yapar. Diğer profiller anonimdir. Her düğmeye tıklanan bir kullanıcı testi veya canlı hesap doğrulaması yapılmaz.
 
+## Çevrimdışı açılış
+
+Normal web derlemesini oluşturduktan sonra yukarıdaki Playwright bağımlılığı ve NODE_PATH ile `node scripts/offline_pilot.mjs` çalıştır. Yerel Chrome testi, derlenmiş HTML ile servis çalışanını kullanır. Flutter başlangıcını denetlenebilir bir ilk kare sinyaliyle değiştirir. Firebase hesabı açmaz. Ekranlar `build/offline-pilot` altındadır.
+
+Tarayıcı önceden çevrimiçiyken servis çalışanı yüklenmiş olmalı. Çevrimdışı destek, davet sayfası ve yeniden deneme ekranını kapsar. İlan veya mesaj verileri bu önbelleğe alınmaz. Sorgu parametreleri tarayıcı adresinde kalır, servis çalışanı bunları önbellek anahtarı olarak saklamaz. Tarayıcı geçmişi ayrıca yönetilir.
+
 ## İzinli hesaplarla kalan kontrol
 
 Test sitesinde ayrı profillerde iki test hesabıyla davetten başlayıp aynı akışı arayüzden tekrarla. Kayıt, e-posta doğrulaması, bağlantıdan dönüş, klavye odağı ve alt menü erişimini kontrol et. İlanları test olarak işaretle ve deneme sonunda kapat. Sürüm, tarayıcı, genişlik ve sonucu kaydet. Hesap bilgilerini ve kişisel verileri kayda ekleme.

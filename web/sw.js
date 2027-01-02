@@ -1,65 +1,79 @@
-// Elver service worker: makes the PWA installable on desktop
-// Chrome / Android (fetch handler + manifest) and keeps a small
-// offline shell. Flutter's generated service worker is a
-// self-unregistering stub, so the app registers this one instead
-// (see flutter_bootstrap.js: loader runs without SW settings).
+// Elver's network-first web shell. Never store invitation URLs, user data,
+// authentication redirects or Flutter code in Cache Storage.
 'use strict';
 
-var CACHE = 'elver-shell-v1';
-var SHELL = [
-  '/',
-  '/get',
-  '/manifest.json',
-  '/icons/Icon-192.png',
-  '/icons/Icon-512.png',
-  '/icons/Icon-maskable-512.png'
-];
+const CACHE = 'elver-shell-v2';
+const PAGES = new Map([
+  ['/', '/'], ['/index.html', '/'],
+  ['/get', '/get'], ['/invite', '/get'], ['/landing.html', '/get'],
+  ['/privacy.html', '/privacy.html'], ['/child-safety.html', '/child-safety.html'],
+]);
+const ASSETS = new Set([
+  '/manifest.json', '/favicon.png', '/documents.css',
+  '/icons/Icon-192.png', '/icons/Icon-512.png', '/icons/Icon-maskable-512.png',
+  '/icons/qr-get.png', '/assets/assets/illustrations/street.jpg',
+]);
 
-self.addEventListener('install', function (event) {
-  event.waitUntil(
-    caches.open(CACHE).then(function (cache) {
-      // Best-effort precache; a missing asset must not block install.
-      return Promise.all(SHELL.map(function (url) {
-        return cache.add(url).catch(function () {});
-      }));
-    }).then(function () { return self.skipWaiting(); })
-  );
-});
+function cacheable(response, page) {
+  return response.status === 200 && !response.redirected &&
+    !/no-store|private/i.test(response.headers.get('cache-control') || '') &&
+    page === (response.headers.get('content-type') || '').startsWith('text/html');
+}
 
-self.addEventListener('activate', function (event) {
-  event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (key) {
-        return key === CACHE ? null : caches.delete(key);
-      }));
-    }).then(function () { return self.clients.claim(); })
-  );
-});
-
-self.addEventListener('fetch', function (event) {
-  var request = event.request;
-  if (request.method !== 'GET') return;
-  var url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  // Network-first so updates land immediately; cache is only an
-  // offline fallback for the shell and static assets.
-  event.respondWith(
-    fetch(request).then(function (response) {
-      if (response && response.ok &&
-          (request.mode === 'navigate' ||
-           /\.(png|json|html)$/.test(url.pathname))) {
-        var copy = response.clone();
-        caches.open(CACHE).then(function (cache) {
-          cache.put(request, copy);
-        });
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const pages = new Set(PAGES.values());
+    await Promise.all([...pages, ...ASSETS].map(async path => {
+      try {
+        const response = await fetch(path, {cache:'reload', credentials:'omit'});
+        if (cacheable(response, pages.has(path))) await cache.put(path, response);
+      } catch (_) {
+        // Optional assets must not prevent a first installation.
       }
-      return response;
-    }).catch(function () {
-      return caches.match(request).then(function (cached) {
-        if (cached) return cached;
-        if (request.mode === 'navigate') return caches.match('/');
-        return Response.error();
-      });
-    })
-  );
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    // v1 stored full request URLs. Leave unrelated caches alone.
+    await caches.delete('elver-shell-v1');
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || request.headers.has('range')) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  const page = request.mode === 'navigate';
+  const key = page ? PAGES.get(url.pathname) :
+    ASSETS.has(url.pathname) && !url.search ? url.pathname : null;
+  if (!key) return;
+
+  // Return the network response immediately. Keep the worker alive until
+  // a successful, query-free update finishes writing its canonical key.
+  const network = fetch(request);
+  if (!url.search && key === url.pathname) {
+    event.waitUntil(network.then(response => {
+      if (!cacheable(response, page)) return;
+      const copy = response.clone();
+      return caches.open(CACHE).then(cache => cache.put(key, copy));
+    }).catch(() => {}));
+  }
+  event.respondWith((async () => {
+    let response;
+    try {
+      response = await network;
+      if (response.status < 500) return response;
+    } catch (_) {}
+    try {
+      const cached = await caches.match(key, {cacheName: CACHE});
+      if (cached) return cached;
+    } catch (_) {}
+    return response || Response.error();
+  })());
 });

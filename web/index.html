@@ -4,6 +4,7 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#07231F">
@@ -34,12 +35,29 @@
       position: fixed; inset: 0; display: grid; place-content: center;
       color: #032f24; background: #fffaf3; z-index: 9999; pointer-events: none;
     }
-    #elver-loading div { display: flex; align-items: center; gap: 7px;
+    #elver-loading .brand { display: flex; justify-content: center; align-items: center; gap: 7px;
       font: 900 44px/1 system-ui, sans-serif; letter-spacing: -2px; }
     #elver-loading::after {
       content: ""; width: 42px; height: 4px; background: #ff700c;
       border-radius: 6px; position: absolute; top: calc(50% + 50px);
       left: calc(50% - 21px); animation: breathe 1s ease-in-out infinite alternate;
+    }
+    #elver-loading.recovery {
+      pointer-events: auto; overflow: auto; place-content: safe center;
+      padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+      text-align: center; font: 16px/1.5 system-ui, sans-serif;
+    }
+    #elver-loading.recovery::after { display:none; }
+    #elver-recovery { max-width: 24rem; overflow-wrap: anywhere; }
+    #elver-recovery h1 { font-size: 1.45rem; line-height: 1.2; margin: 28px 0 10px; }
+    #elver-recovery p { margin: 0 0 22px; }
+    #elver-retry { font: 700 1rem system-ui; border: 0; border-radius: 16px;
+      min-height: 48px; padding: 12px 26px; background: #105b49; color: white; cursor: pointer; }
+    #elver-retry:focus-visible { outline: 3px solid #995000; outline-offset: 4px; }
+    @media (prefers-color-scheme: dark) {
+      #elver-loading { color: #ecf6f3; background: #0c181b; }
+      #elver-retry { background: #80e0c3; color: #072c22; }
+      #elver-retry:focus-visible { outline-color: #ffa862; }
     }
     @keyframes breathe { from { transform: scaleX(.55); } to { transform: scaleX(1.3); } }
     @media (prefers-reduced-motion: reduce) { #elver-loading::after { animation: none; } }
@@ -61,17 +79,71 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <div id="elver-loading" role="status">
-    <div><svg width="62" height="51" viewBox="0 0 44 36" aria-hidden="true">
+  <div id="elver-loading">
+    <div class="brand" role="status"><svg width="62" height="51" viewBox="0 0 44 36" aria-hidden="true">
       <path fill="#ff700c" d="M22 18C4 6 16-3 22 4C28-3 40 6 22 18Z"/>
       <g fill="currentColor">
         <path id="hand" d="M20.8 35C9 34 2 27 1 16C.4 10 3.8 10 4.2 15Q5 22 13 24L8.7 18.5C7 15 10 14 12 17L18 22Q21 24 20.8 35ZM7 20Q4 17 5 11Q6 7 7.5 11L8 15Q6 16 7 20Z"/>
         <use href="#hand" transform="translate(44 0) scale(-1 1)"/>
       </g>
     </svg>Elver</div>
+    <section id="elver-recovery" hidden aria-labelledby="elver-title">
+      <h1 id="elver-title"></h1>
+      <p id="elver-hint" role="status"></p>
+      <button id="elver-retry" type="button"></button>
+    </section>
   </div>
   <script>
-    window.addEventListener('flutter-first-frame', () => document.getElementById('elver-loading')?.remove(), {once:true});
+    (() => {
+      const copy = {
+        tr: ['Bağlantı yok', 'İnternet bağlantın geri geldiğinde Elver otomatik olarak açılmayı tekrar deneyecek.', 'Elver henüz açılamadı', 'Bağlantını kontrol et. Biraz bekleyebilir veya tekrar deneyebilirsin.', 'Tekrar dene'],
+        en: ['You’re offline', 'Elver will try again automatically when your connection returns.', 'Elver hasn’t opened yet', 'Check your connection. You can wait a little longer or try again.', 'Try again'],
+        nl: ['Je bent offline', 'Elver probeert het automatisch opnieuw zodra je weer verbinding hebt.', 'Elver is nog niet geopend', 'Controleer je verbinding. Wacht nog even of probeer het opnieuw.', 'Opnieuw proberen'],
+        de: ['Du bist offline', 'Elver versucht es automatisch erneut, sobald du wieder online bist.', 'Elver ist noch nicht geöffnet', 'Prüfe deine Verbindung. Warte noch etwas oder versuche es erneut.', 'Erneut versuchen']
+      };
+      const start = new URL(location.href);
+      const lang = [start.searchParams.get('lang'), navigator.language.slice(0,2), 'en']
+        .find(code => Object.hasOwn(copy, code));
+      const text = copy[lang];
+      const loader = document.getElementById('elver-loading');
+      const panel = document.getElementById('elver-recovery');
+      const retry = document.getElementById('elver-retry');
+      loader.lang = lang;
+      retry.textContent = text[4];
+      let waiting = false;
+      function show() {
+        if (!loader.isConnected) return;
+        waiting = !navigator.onLine;
+        document.getElementById('elver-title').textContent = text[waiting ? 0 : 2];
+        document.getElementById('elver-hint').textContent = text[waiting ? 1 : 3];
+        loader.classList.add('recovery');
+        panel.hidden = false;
+      }
+      function resume() {
+        if (!loader.isConnected) return;
+        if (!navigator.onLine) { show(); return; }
+        waiting = false;
+        if (location.href === start.href) location.reload();
+        else location.replace(start.href);
+      }
+      function reconnect() { if (waiting) resume(); }
+      function failed(event) {
+        if (event.target.id === 'elver-bootstrap') show();
+      }
+      retry.addEventListener('click', resume);
+      window.addEventListener('offline', show);
+      window.addEventListener('online', reconnect);
+      window.addEventListener('error', failed, true);
+      const timer = setTimeout(show, 15000);
+      if (!navigator.onLine) show();
+      window.addEventListener('flutter-first-frame', () => {
+        clearTimeout(timer);
+        window.removeEventListener('offline', show);
+        window.removeEventListener('online', reconnect);
+        window.removeEventListener('error', failed, true);
+        loader.remove();
+      }, {once:true});
+    })();
     // Capture the translation-diagnostic flag before the Flutter
     // router rewrites the URL and strips query/fragment.
     window.__tdiag = location.href.includes('tdiag');
@@ -91,6 +163,6 @@
       });
     }
   </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script id="elver-bootstrap" src="flutter_bootstrap.js" async></script>
 </body>
 </html>
