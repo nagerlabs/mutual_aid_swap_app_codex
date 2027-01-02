@@ -82,11 +82,19 @@ Başlangıç noktaları · `saved_search.dart`, `home_screen.dart`, `focused_pag
 
 **4096299** — [Yerel pilot](docs/WEB_PILOT.md) 14 Chrome kontrolüyle geçti. İki sekmede aynı hesap, iki yönde engel ve kaldırma, eski ilan ve bildirim hedefleri, mesaj reddi, taslağı kaybetmeden dönüş sınandı. 350 piksel genişlikte klavyeyle dil seçimi ve arşivden vazgeçme, 390 pikselde ilan önizlemesinden dönüş doğrulandı. Test sitesinde izinli hesaplarla e-posta doğrulaması ve tam kullanıcı akışı açık.
 
-## 8. Çevrimdışı web açılışı ve davet gizliliği — Sıradaki
+## 8. Çevrimdışı web açılışı ve davet gizliliği — Tamamlandı
 
-- [ ] web/sw.js ve web/index.html içinde bağlantı kesildiğinde uygulama açılışını incele. Mevcut ağ önceliğini koru. Yükleyici takılı kaldığında dört dilde, erişilebilir yeniden deneme ve bağlantı geri gelince devam yolu sun.
-- [ ] Servis çalışanının gezinme isteklerini sorgu parametreleriyle önbelleğe almasını önle. Davet kodlarını ve özel bağlantıları kayıtlı anahtarlarda bırakma. Güncellemede yalnızca Elver’in eski kabuk önbelleğini temizle.
-- [ ] Yerel Chrome’da servis çalışanı açıkken çevrimdışı yeniden yükleme, davet parametrelerinin korunması, bağlantının geri gelmesi ve önbellek kapsamını denetle. Mevcut veri erişim sınırları devam eder.
+- [x] web/sw.js ve web/index.html içinde bağlantı kesildiğinde uygulama açılışını incele. Mevcut ağ önceliğini koru. Yükleyici takılı kaldığında dört dilde, erişilebilir yeniden deneme ve bağlantı geri gelince devam yolu sun.
+- [x] Servis çalışanının gezinme isteklerini sorgu parametreleriyle önbelleğe almasını önle. Davet kodlarını ve özel bağlantıları kayıtlı anahtarlarda bırakma. Güncellemede yalnızca Elver’in eski kabuk önbelleğini temizle.
+- [x] Yerel Chrome’da servis çalışanı açıkken çevrimdışı yeniden yükleme, davet parametrelerinin korunması, bağlantının geri gelmesi ve önbellek kapsamını denetle. Mevcut veri erişim sınırları devam eder.
+
+**48d2f2a** — Dokuz yerel Chrome kontrolü ve davet testi geçti. Ağ kesintisi, eski kabuk önbelleği, kodlu davet, yeniden bağlanma ve takılan açılış sınandı. [Kapsam ve sınırlar](docs/WEB_PILOT.md) kayıtlı. Test sitesinde dört dosya doğrulandı.
+
+## 9. Pilot geri bildiriminin korunması — Sıradaki
+
+- [ ] Mevcut form ve göndericiyi incele. Kullanıcı metnini yanlışlıkla geri gidince kaybetmemeli. İletişim bilgilerini cihazda kalıcı tutma.
+- [ ] Yinelenen gönderimi önle. Bağlantı hatası, gönderim sınırı ve başarı durumlarını ayır. Manuel kopyalama ve tekrar denemede aşama seçimini koru. Yeni dış hizmet ekleme.
+- [ ] Dört dilde, dar ekranda ve klavyeyle kontrol et. Teslim senaryolarını yalnızca sahte istemci ile doğrula.
 
 ## Ayrı karar gerektiren işler
 
