@@ -62,10 +62,12 @@ Başlangıç noktaları · `saved_search.dart`, `home_screen.dart`, `focused_pag
 
 ## 5. Davet ve ilk ziyaret deneyimi
 
-- [ ] Dil seçimini davetten uygulamaya kadar koru. Kayıtlı tercihleri ve ilan, topluluk, kod, kampanya ve rehber bağlantılarını gözet.
-- [ ] Dil değişiminde klavye odağı, erişilebilir adlar, mobil düzen ve koyu görünümü dört dilde denetle. Davet bağlantısı testlerini genişlet.
+- [x] Dil seçimini davetten uygulamaya kadar koru. Kayıtlı tercihleri ve ilan, topluluk, kod, kampanya ve rehber bağlantılarını gözet.
+- [x] Dil değişiminde klavye odağı, erişilebilir adlar, mobil düzen ve koyu görünümü dört dilde denetle. Davet bağlantısı testlerini genişlet.
 
-## 6. Pilotun izlenmesi ve geri bildirim
+**e2a8af6** — Dört dilde, tarayıcı dilinden farklı bir seçimle davet geçişi ve klavye odağı doğrulandı. İlk açılışta dil önizlenir ve kullanıcı onaylayabilir. Kayıtlı tercih korunur. Statik QR genel davet içindir, özel ilan ve grup bağlantılarını taşımaz.
+
+## 6. Pilotun izlenmesi ve geri bildirim — Sıradaki
 
 - [ ] Mevcut pilot ölçümlerini ve geri bildirim akışını incele. İlk ilan, ilk yanıt ve tamamlamada hangi bilgiler eksik kalıyor belirle. Eksik veriyle yanıltıcı oran gösterme.
 - [ ] İzin veya maliyet gerektirmeyen iyileştirmeleri uygula. Uygulama kapalıyken bildirim ve süre sonu seçeneklerini karar için ayrı belgeye al.
@@ -73,7 +75,7 @@ Başlangıç noktaları · `saved_search.dart`, `home_screen.dart`, `focused_pag
 ## Ayrı karar gerektiren işler
 
 - Web push ve uygulama kapalıyken zamanlanmış işlemler için izin, altyapı ve maliyet kararı gerekiyor. Mevcut takip ve süre kontrolleri uygulama çalışırken devreye giriyor.
-- Android, gelir modeli ve üretim ortamına geçiş bu dört paketin dışında. Orijinal uygulama korunur.
+- Android, gelir modeli ve üretim ortamına geçiş bu planın dışında. Orijinal uygulama korunur.
 
 ## Güncelleme düzeni
 
