@@ -489,6 +489,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String get feedAlertError => 'Bazı kayıtlı aramalar kontrol edilemedi.';
 
   @override
+  String get feedAlertMore => 'Kayıtlı aramalarına uyan başka ilanlar da var.';
+
+  @override
+  String get feedNextMatches => 'Sonraki eşleşmeleri kontrol et';
+
+  @override
+  String get savedMatchAccess =>
+      'Bir ilan aramanla eşleşti. Erişimi kontrol etmek için aç.';
+
+  @override
+  String get linkCheckFailed =>
+      'İlan şu anda doğrulanamıyor. Bağlantını kontrol edip tekrar dene.';
+
+  @override
   String get feedAlertGap =>
       'Kayıtlı aramalarını son kontrolünden bu yana yayımlanan tüm ilanlarla karşılaştırmak için daha eski ilanları yükle.';
 

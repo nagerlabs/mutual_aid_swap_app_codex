@@ -508,6 +508,21 @@ class AppLocalizationsDe extends AppLocalizations {
       'Einige gespeicherte Suchen konnten nicht geprüft werden.';
 
   @override
+  String get feedAlertMore =>
+      'Es gibt weitere Treffer für deine gespeicherten Suchen.';
+
+  @override
+  String get feedNextMatches => 'Weitere Treffer prüfen';
+
+  @override
+  String get savedMatchAccess =>
+      'Ein Eintrag passt zu deiner Suche. Öffne ihn, um den Zugriff zu prüfen.';
+
+  @override
+  String get linkCheckFailed =>
+      'Der Eintrag konnte nicht geprüft werden. Prüfe deine Verbindung und versuche es erneut.';
+
+  @override
   String get feedAlertGap =>
       'Lade ältere Anzeigen, um deine gespeicherten Suchen bis zu deinem letzten Besuch zu prüfen.';
 

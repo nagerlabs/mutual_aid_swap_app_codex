@@ -43,10 +43,22 @@ class DemoRequestRepository implements RequestRepository {
   }
 
   @override
+  Set<String> get publicPreviewIds => {
+        for (final row in _store.requests)
+          if (!row.isCommunityOnly) row.id
+      };
+
+  @override
   bool get feedConfirmed => true;
   @override
-  bool coversPublicFeed(DateTime since, {required bool includeBoundary}) =>
+  bool coversSearchFeed(DateTime since,
+          {required bool includeBoundary, required bool publicOnly}) =>
       true;
+  @override
+  Future<void> loadSearchPage(DateTime since,
+      {required bool includeBoundary, required bool publicOnly}) async {}
+  @override
+  Future<RequestModel?> resolveLink(String id) => getRequest(id);
   @override
   bool get ownComplete => true;
   @override

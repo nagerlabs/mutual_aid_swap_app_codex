@@ -154,24 +154,27 @@ class PersonalRepository {
     if (uid.isEmpty) return;
     if (_demo) {
       final store = DemoStore.instance;
-      if (store.savedSearches.any((s) => s.id == search.id)) {
+      if (store.savedSearches.any((s) => s.canAdvanceTo(search))) {
         store.upsertSavedSearch(search);
       }
       return;
     }
-    try {
-      await _db
-          .collection('users')
-          .doc(uid)
-          .collection('savedSearches')
-          .doc(search.id)
-          .update({
+    final doc = _db
+        .collection('users')
+        .doc(uid)
+        .collection('savedSearches')
+        .doc(search.id);
+    await _db.runTransaction((tx) async {
+      final data = (await tx.get(doc)).data();
+      if (data == null ||
+          !SavedSearch.fromJson(data, id: doc.id).canAdvanceTo(search)) {
+        return;
+      }
+      tx.update(doc, {
         'lastCheckedAt': search.lastCheckedAt.toUtc().toIso8601String(),
         'lastCheckedId': search.lastCheckedId
       });
-    } on FirebaseException catch (e) {
-      if (e.code != 'not-found') rethrow;
-    }
+    });
   }
 
   Future<void> deleteSavedSearch(String uid, String id) async {

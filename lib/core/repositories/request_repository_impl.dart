@@ -28,6 +28,7 @@ class _FeedQuery {
   DocumentSnapshot<Map<String, dynamic>>? cursor;
   final window = FeedWindow();
   bool failed = false;
+  bool lostConnection = false;
   bool answered = false;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? sub;
 
@@ -52,6 +53,7 @@ class RequestRepositoryImpl implements RequestRepository {
   final Map<String, _FeedQuery> _queries = {};
   final Map<String, StreamSubscription<dynamic>> _auxSubs = {};
   Set<String> _memberCommunityIds = {};
+  bool _membershipsConfirmed = false;
   bool _isAdmin = false;
   String _feedUid = '';
   // First emission waits for every initial sub-query (public,
@@ -79,17 +81,46 @@ class RequestRepositoryImpl implements RequestRepository {
         if (_queries['public'] case final query?) query,
         if (_queries['legacy'] case final query?) query,
       ];
+  Iterable<_FeedQuery> _searchSources(bool publicOnly) sync* {
+    yield* _publicQueries;
+    if (!publicOnly) {
+      for (final id in _memberCommunityIds) {
+        final query = _queries['community:$id'];
+        if (query != null) yield query;
+      }
+    }
+  }
+
+  @override
+  Set<String> get publicPreviewIds => {
+        if (feedConfirmed)
+          for (final q in _publicQueries)
+            for (final row in q.confirmedLive)
+              if (!row.isCommunityOnly) row.id
+      };
+
   @override
   bool get feedConfirmed =>
       _initialDone &&
-      _publicQueries.length == 2 &&
-      _publicQueries.every((q) => q.window.confirmed && !q.failed);
+      (_feedUid.isEmpty || _membershipsConfirmed) &&
+      _searchSources(false).length == 2 + _memberCommunityIds.length &&
+      _searchSources(false).every((q) => q.window.confirmed && !q.failed);
 
   @override
-  bool coversPublicFeed(DateTime since, {required bool includeBoundary}) =>
+  bool coversSearchFeed(DateTime since,
+          {required bool includeBoundary, required bool publicOnly}) =>
       feedConfirmed &&
-      _publicQueries.every(
+      _searchSources(publicOnly).every(
           (q) => q.window.covers(since, includeBoundary: includeBoundary));
+
+  @override
+  Future<void> loadSearchPage(DateTime since,
+      {required bool includeBoundary, required bool publicOnly}) {
+    if (!feedConfirmed) return Future.value();
+    final pending = _searchSources(publicOnly).where(
+        (q) => !q.window.covers(since, includeBoundary: includeBoundary));
+    return _load(pending);
+  }
 
   void _emit() {
     final controller = _controller;
@@ -97,7 +128,15 @@ class RequestRepositoryImpl implements RequestRepository {
       return;
     }
     final merged = mergePaged(
-      _queries.values.map((q) => q.docs),
+      _queries.entries.map((entry) {
+        final q = entry.value;
+        final restricted =
+            entry.key.startsWith('community:') || entry.key == 'adminAll';
+        if (restricted && (q.failed || !q.window.confirmed)) {
+          return const <RequestModel>[];
+        }
+        return q.docs;
+      }),
       idOf: (r) => r.id,
       createdAtOf: (r) => r.createdAt,
     ).where((r) =>
@@ -124,12 +163,14 @@ class RequestRepositoryImpl implements RequestRepository {
             .map((d) => RequestModel.fromJson(d.data(), id: d.id))
             .toList();
         // Never retain an unconfirmed cached row as an older server result.
+        if (snap.metadata.isFromCache) query.lostConnection = true;
         if (!cached) {
           // A whole page may have arrived while offline. An old cursor
           // beyond the new head would permanently skip the intervening gap.
           final previousIds = query.confirmedLive.map((r) => r.id).toSet();
-          if (previousIds.isNotEmpty &&
-              !next.any((r) => previousIds.contains(r.id))) {
+          if ((query.lostConnection && query.cursor != null) ||
+              (previousIds.isNotEmpty &&
+                  !next.any((r) => previousIds.contains(r.id)))) {
             query.cursor = null;
             query.window.reset();
             query.retained.clear();
@@ -139,7 +180,9 @@ class RequestRepositoryImpl implements RequestRepository {
               pageSize: query.pageSize, idOf: (r) => r.id)) {
             query.retained[pushed.id] = pushed;
           }
+          query.lostConnection = false;
           query.confirmedLive = next;
+          query.failed = false;
         }
         query.live = next;
         query.window.live(
@@ -251,13 +294,11 @@ class RequestRepositoryImpl implements RequestRepository {
         _FeedQuery(
             requests.where('ownerId', isEqualTo: uid), PageSizes.feedOwn),
         initial: true);
-    // My communities drive the per-community queries. Member
-    // communities plus owned ones (a legacy owner may not be
-    // seeded in memberIds yet).
-    final memberIds = <String>{};
-    final ownedIds = <String>{};
-    void syncMemberships() {
-      final ids = {...memberIds, ...ownedIds};
+    // Use one membership snapshot so a partial owner/member union cannot
+    // advance a saved search. A cache-only response cannot grant access.
+    void syncMemberships(Set<String> ids, bool confirmed) {
+      if (generation != _generation) return;
+      _membershipsConfirmed = confirmed;
       final added = ids.difference(_memberCommunityIds);
       final removed = _memberCommunityIds.difference(ids);
       _memberCommunityIds = ids;
@@ -275,26 +316,16 @@ class RequestRepositoryImpl implements RequestRepository {
 
     _auxSubs['memberships'] = _db
         .collection('communities')
-        .where('memberIds', arrayContains: uid)
-        .limit(100)
-        .snapshots()
+        .where(Filter.or(Filter('ownerId', isEqualTo: uid),
+            Filter('memberIds', arrayContains: uid)))
+        .snapshots(includeMetadataChanges: true)
         .listen((snap) {
-      memberIds
-        ..clear()
-        ..addAll(snap.docs.map((d) => d.id));
-      syncMemberships();
-    }, onError: (_) {});
-    _auxSubs['ownedCommunities'] = _db
-        .collection('communities')
-        .where('ownerId', isEqualTo: uid)
-        .limit(100)
-        .snapshots()
-        .listen((snap) {
-      ownedIds
-        ..clear()
-        ..addAll(snap.docs.map((d) => d.id));
-      syncMemberships();
-    }, onError: (_) {});
+      final confirmed =
+          !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites;
+      syncMemberships(
+          confirmed ? snap.docs.map((d) => d.id).toSet() : <String>{},
+          confirmed);
+    }, onError: (_) => syncMemberships({}, false));
     // Moderators see everything (admin list rule); checked once,
     // best effort.
     _db.collection('admins').doc(uid).get().then((doc) {
@@ -319,6 +350,7 @@ class RequestRepositoryImpl implements RequestRepository {
     }
     _auxSubs.clear();
     _memberCommunityIds = {};
+    _membershipsConfirmed = false;
     _isAdmin = false;
     _initialDone = false;
     _generation++;
@@ -334,15 +366,17 @@ class RequestRepositoryImpl implements RequestRepository {
   }
 
   @override
-  Future<void> loadMoreRequests() {
+  Future<void> loadMoreRequests() => _load(_queries.values);
+
+  Future<void> _load(Iterable<_FeedQuery> sources) {
     final generation = _generation;
-    return _pageLoad ??= _fetchOlder(generation).whenComplete(() {
+    return _pageLoad ??= _fetchOlder(generation, sources).whenComplete(() {
       if (generation == _generation) _pageLoad = null;
     });
   }
 
-  Future<void> _fetchOlder(int generation) async {
-    final pending = _queries.values
+  Future<void> _fetchOlder(int generation, Iterable<_FeedQuery> sources) async {
+    final pending = sources
         .where((q) => !q.failed && q.window.canPage && q.cursor != null)
         .toList();
     if (pending.isEmpty) return;
@@ -356,6 +390,8 @@ class RequestRepositoryImpl implements RequestRepository {
             .get(const GetOptions(source: Source.server));
         if (generation != _generation ||
             !_queries.containsValue(q) ||
+            !q.window.confirmed ||
+            q.failed ||
             !identical(cursor, q.cursor)) {
           return;
         }
@@ -430,6 +466,15 @@ class RequestRepositoryImpl implements RequestRepository {
 
   @override
   Future<RequestModel?> getRequest(String id) async {
+    try {
+      return await resolveLink(id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<RequestModel?> resolveLink(String id) async {
     if (id.isEmpty || id.contains('/') || DeletedListings.contains(id)) {
       return null;
     }
@@ -440,10 +485,11 @@ class RequestRepositoryImpl implements RequestRepository {
           .get(const GetOptions(source: Source.server));
       if (!doc.exists) return null;
       return RequestModel.fromJson(doc.data() ?? {}, id: doc.id);
-    } catch (_) {
-      // Permission-denied (community-only, not a member) and
-      // offline both read as "not available" to link routing.
-      return null;
+    } on FirebaseException catch (error) {
+      if (error.code == 'permission-denied' || error.code == 'not-found') {
+        return null;
+      }
+      rethrow;
     }
   }
 

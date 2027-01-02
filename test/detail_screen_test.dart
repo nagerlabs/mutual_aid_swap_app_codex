@@ -50,7 +50,8 @@ class _StrictCommunityRepository extends Fake implements CommunityRepository {
   final List<String> watchedIds = [];
 
   @override
-  Stream<CommunityModel?> watchCommunity(String id) {
+  Stream<CommunityModel?> watchCommunity(String id,
+      {bool confirmedOnly = false}) {
     watchedIds.add(id);
     if (id.isEmpty) {
       throw ArgumentError('A document path must be a non-empty string.');

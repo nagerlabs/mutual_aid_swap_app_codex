@@ -7,8 +7,14 @@ abstract class RequestRepository {
   /// still has an unfetched page.
   Stream<List<RequestModel>> watchRequests({String? focusId});
 
+  /// Public IDs still present in a confirmed live page. Older retained
+  /// documents cannot be relied on for notification previews.
+  Set<String> get publicPreviewIds;
   bool get feedConfirmed;
-  bool coversPublicFeed(DateTime since, {required bool includeBoundary});
+  bool coversSearchFeed(DateTime since,
+      {required bool includeBoundary, required bool publicOnly});
+  Future<void> loadSearchPage(DateTime since,
+      {required bool includeBoundary, required bool publicOnly});
 
   bool get ownComplete;
   bool get hasMoreRequests;
@@ -37,6 +43,9 @@ abstract class RequestRepository {
   /// routing use this instead of searching the feed stream,
   /// whose first emissions are partial (per-query) and capped.
   Future<RequestModel?> getRequest(String id);
+
+  /// Missing or forbidden returns null. A transient failure must be retried.
+  Future<RequestModel?> resolveLink(String id);
 
   Future<RequestModel> createRequest({
     required String ownerId,

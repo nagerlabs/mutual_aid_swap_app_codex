@@ -85,6 +85,26 @@ await write(savedPath,{...local,lastCheckedId:'x'.repeat(201)},owner,403);
 await write(savedPath,{...local,lastCheckedId:123},owner,403);
 console.log('13 saved search checks passed');
 
+// Membership changes must invalidate both a saved notification link and any
+// subsequent attempt to issue a match from a retained page.
+const scoped='requests/scoped';
+const groupPath='communities/private-group';
+await write(groupPath,{ownerId:owner.localId});
+await write(scoped,{ownerId:other.localId,status:'open',communityId:'private-group',
+  visibility:'community',createdAt:date});
+async function openScoped(expected) {
+  const response=await fetch('http://'+db+'/v1/'+root+'/'+scoped,{
+    headers:{Authorization:'Bearer '+owner.idToken}});
+  assert.equal(response.status,expected);
+}
+const scopedAlert={...alert,listingId:'scoped',listingTitle:''};
+await openScoped(200);
+await write('users/'+owner.localId+'/notifications/ss_listing_scoped',scopedAlert,owner);
+await write(groupPath,{ownerId:other.localId});
+await openScoped(403);
+await write('users/'+owner.localId+'/notifications/ss_listing_stale',scopedAlert,owner,403);
+console.log('4 membership and alert checks passed');
+
 // Owner review uses two equalities, independently of the global feed cursor.
 const room='owner-review';
 const reviewRows=Array.from({length:10},(_,i)=>room+'_guest'+i);

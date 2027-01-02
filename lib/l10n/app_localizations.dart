@@ -945,6 +945,30 @@ abstract class AppLocalizations {
   /// **'Some saved searches could not be checked.'**
   String get feedAlertError;
 
+  /// No description provided for @feedAlertMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More listings match your saved searches.'**
+  String get feedAlertMore;
+
+  /// No description provided for @feedNextMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Check next matches'**
+  String get feedNextMatches;
+
+  /// No description provided for @savedMatchAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'A listing matched your search. Open it to check access.'**
+  String get savedMatchAccess;
+
+  /// No description provided for @linkCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t verify the listing. Check your connection and try again.'**
+  String get linkCheckFailed;
+
   /// No description provided for @feedAlertGap.
   ///
   /// In en, this message translates to:

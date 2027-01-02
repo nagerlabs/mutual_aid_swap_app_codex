@@ -271,6 +271,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   // times per build (header count, feed, map) and sorts with a
   // match-score lookup; recompute only when inputs change.
   final _checkedSearchIds = <String>{};
+  final _moreAlertIds = <String>{};
+  bool _wasConfirmed = false;
   bool _savedSearchesChecked = false;
   bool _checkingAlerts = false;
   bool _alertsFailed = false;
@@ -304,9 +306,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _feedError = false;
       });
       _syncThreads();
-      _consumeDeepLink(list);
+      _consumeDeepLink();
+      final confirmed = ref.read(requestRepositoryProvider).feedConfirmed;
+      if (confirmed && !_wasConfirmed) {
+        _alertsFailed = false;
+        _waitingSearch = null;
+        _savedSearchesChecked = false;
+        _checkedSearchIds.clear();
+        _moreAlertIds.clear();
+      }
+      _wasConfirmed = confirmed;
       _checkSavedSearches();
-      if (ref.read(requestRepositoryProvider).feedConfirmed) {
+      if (confirmed) {
         _handleExpiredListings(list);
       }
       if (mounted) {
@@ -355,11 +366,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     previous?.cancel();
   }
 
-  /// Opens the listing from a share deep link (?listing=<id>) once
-  /// the feed has loaded. Unknown ids are ignored once a non-empty
-  /// feed proves the listing is not there; an empty first emission
-  /// (still loading) keeps the link pending for the next one.
-  void _consumeDeepLink(List<RequestModel> list) {
+  /// Recheck access even for a link to a cached card.
+  void _consumeDeepLink() {
     final visit = DeepLink.pendingVisit;
     if (visit != null) {
       DeepLink.pendingVisit = null;
@@ -393,45 +401,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
     final id = DeepLink.pendingListingId;
     if (id == null) return;
-    RequestModel? match;
-    for (final r in list) {
-      if (r.id == id) match = r;
-    }
-    if (match == null) {
-      // Not in the (partial, capped) feed yet: fetch the single
-      // document before declaring the link dead -- a community
-      // or own listing can arrive in a later sub-query, and an
-      // old listing may sit beyond the feed cap entirely.
-      DeepLink.pendingListingId = null;
-      ref.read(requestRepositoryProvider).getRequest(id).then((fetched) {
-        if (!mounted) return;
-        if (fetched == null) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content:
-                  Text(AppLocalizations.of(context)!.listingLinkUnavailable)));
-        } else if (fetched.ownerId != _uid &&
-            DemoStore.instance.isBlocked(fetched.ownerId)) {
-          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-              content: Text(AppLocalizations.of(context)!.listingLinkBlocked)));
-        } else {
-          _openDetail(fetched);
-        }
-      });
-      return;
-    }
     DeepLink.pendingListingId = null;
-    if (match.ownerId != _uid && DemoStore.instance.isBlocked(match.ownerId)) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text(AppLocalizations.of(context)!.listingLinkBlocked)));
-      });
-      return;
-    }
-    final request = match;
+    final uid = _uid;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _openDetail(request);
+      if (mounted && _uid == uid) _openListingLink(id);
     });
+  }
+
+  Future<void> _openListingLink(String id) async {
+    final uid = _uid;
+    final t = AppLocalizations.of(context)!;
+    String reason;
+    try {
+      final listing = await ref
+          .read(requestRepositoryProvider)
+          .resolveLink(id)
+          .timeout(const Duration(seconds: 10));
+      if (!mounted || uid != _uid) return;
+      if (listing == null || DeletedListings.contains(id)) {
+        reason = t.linkListingMissing;
+      } else if (listing.ownerId != uid &&
+          DemoStore.instance.isBlocked(listing.ownerId)) {
+        reason = t.listingLinkBlocked;
+      } else {
+        _openDetail(listing);
+        return;
+      }
+    } catch (_) {
+      reason = t.linkCheckFailed;
+    }
+    if (!mounted || _uid != uid) return;
+    final action = await showLinkFailure(context, reason, connections: false);
+    if (mounted && _uid == uid && action == LinkAction.retry) {
+      await _openListingLink(id);
+    }
   }
 
   void _onFeedScroll() {
@@ -445,7 +448,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  Future<void> _loadMoreFeed() async {
+  Future<void> _loadMoreFeed({SavedSearch? search}) async {
     final repo = ref.read(requestRepositoryProvider);
     if (_loadingMoreFeed || !repo.hasMoreRequests) return;
     setState(() {
@@ -453,7 +456,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _pageFailed = false;
     });
     try {
-      await repo.loadMoreRequests();
+      if (search == null) {
+        await repo.loadMoreRequests();
+      } else {
+        await repo.loadSearchPage(search.lastCheckedAt,
+            includeBoundary: search.lastCheckedId.isNotEmpty,
+            publicOnly: search.local);
+      }
       if (mounted) setState(() => _visibleCount += _feedPageSize);
     } catch (_) {
       if (mounted) setState(() => _pageFailed = true);
@@ -796,10 +805,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _checkSavedSearches();
   }
 
-  /// Saved-search alerts, checked once per app open (no push
-  /// sender on Spark): new listings matching a saved search land
-  /// in the in-app inbox with a deterministic dedupe id, then the
-  /// search's lastCheckedAt advances so nothing alerts twice.
+  /// Check on open, on reconnection and on explicit continuation. A missing
+  /// source must never move a checkpoint past an unexamined page.
   Future<void> _checkSavedSearches() async {
     final uid = _uid;
     if (!mounted ||
@@ -812,8 +819,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (!DemoStore.instance.demoMode && !_profileLoaded) return;
     final repo = ref.read(requestRepositoryProvider);
     if (!repo.feedConfirmed) return;
-    bool covered(SavedSearch s) => repo.coversPublicFeed(s.lastCheckedAt,
-        includeBoundary: s.lastCheckedId.isNotEmpty);
+    bool covered(SavedSearch s) => repo.coversSearchFeed(s.lastCheckedAt,
+        publicOnly: s.local, includeBoundary: s.lastCheckedId.isNotEmpty);
     final waiting = _waitingSearch;
     if (waiting != null && !covered(waiting)) return;
     _checkingAlerts = true;
@@ -824,6 +831,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final searches = await personal.searchesForAlerts(uid);
       if (!mounted || uid != _uid || !repo.feedConfirmed) return;
       final notified = <String>{};
+      _moreAlertIds.removeWhere((id) => !searches.any((s) => s.id == id));
       SavedSearch? pending;
       for (final search in searches) {
         if (!mounted || uid != _uid || !repo.feedConfirmed) return;
@@ -837,33 +845,43 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           continue;
         }
         try {
-          final matches = savedSearchNewMatches(
-              search,
-              _allRequests
-                  .where((r) => !DemoStore.instance.isBlocked(r.ownerId)),
-              checkedAt: now,
+          final notices = ref.read(notificationRepositoryProvider);
+          final more = await deliverSearchBatch(
+              search: search,
+              listings: _allRequests,
               uid: uid,
-              distanceKm: _distanceKm);
-          for (final r in matches) {
-            if (!mounted || uid != _uid) return;
-            if (notified.contains(r.id)) continue;
-            await ref.read(notificationRepositoryProvider).notify(
-                recipientId: uid,
-                type: NotificationType.savedSearchMatch,
-                actorId: uid,
-                listingId: r.id,
-                listingTitle: r.title,
-                dedupeKey: 'ss_listing_${r.id}');
-            notified.add(r.id);
+              now: now,
+              distanceKm: _distanceKm,
+              valid: () =>
+                  mounted &&
+                  uid == _uid &&
+                  (DemoStore.instance.demoMode ||
+                      version == _requestsVersion) &&
+                  covered(search),
+              blocked: DemoStore.instance.isBlocked,
+              delivered: notified,
+              resolve: repo.resolveLink,
+              notify: (r) => notices.notify(
+                  recipientId: uid,
+                  type: NotificationType.savedSearchMatch,
+                  actorId: uid,
+                  listingId: r.id,
+                  listingTitle: r.isCommunityOnly ? '' : r.title,
+                  dedupeKey: 'ss_listing_${r.id}'),
+              commit: (checkpoint) =>
+                  personal.markSearchChecked(uid, checkpoint));
+          if (more == null || !mounted || uid != _uid) return;
+          if (more) {
+            _moreAlertIds.add(search.id);
+          } else {
+            _moreAlertIds.remove(search.id);
           }
-          if (!mounted || uid != _uid) return;
-          await personal.markSearchChecked(
-              uid, search.afterAlerts(matches, now));
           _checkedSearchIds.add(search.id);
         } catch (_) {
           _alertsFailed = true;
         }
       }
+      if (!mounted || uid != _uid || !repo.feedConfirmed) return;
       _waitingSearch = pending;
       _savedSearchesChecked = pending == null && !_alertsFailed;
     } catch (_) {
@@ -954,8 +972,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _refreshPendingSearches() {
-    if (!mounted || _waitingSearch == null) return;
+    if (!mounted || _checkingAlerts) return;
     _waitingSearch = null;
+    _alertsFailed = false;
+    _savedSearchesChecked = false;
+    _checkedSearchIds.removeAll(_moreAlertIds);
     _checkSavedSearches();
   }
 
@@ -1777,6 +1798,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             sliver: SliverList.list(
               children: [
                 _buildVerifyBanner(),
+                if (!_loading &&
+                    !_feedError &&
+                    (!confirmed ||
+                        _alertsFailed ||
+                        _waitingSearch != null ||
+                        _moreAlertIds.isNotEmpty))
+                  _feedNotice(l10n, confirmed),
                 if (!kIsWeb) _buildDemoBanner(),
                 _buildInstallHint(),
                 _buildRecentSearches(),
@@ -1824,15 +1852,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _buildSectionTitle(filtered.length),
                 const SizedBox(height: 6),
                 if (visibleCount < 2 && spotlight != null) spotlight,
-                if (!_loading &&
-                    !_feedError &&
-                    (!confirmed || _alertsFailed || _waitingSearch != null))
-                  _feedNotice(l10n, confirmed),
                 if (_loading)
                   ...List.generate(3, (_) => const ShimmerCard())
                 else if (_feedError && _allRequests.isEmpty)
                   ErrorState(onRetry: _retryFeed)
-                else if (filtered.isEmpty && confirmed && !_loadingMoreFeed)
+                else if (filtered.isEmpty &&
+                    confirmed &&
+                    !_loadingMoreFeed &&
+                    !_pageFailed &&
+                    _waitingSearch == null &&
+                    !ref.read(requestRepositoryProvider).hasMoreRequests)
                   _buildEmptyState()
                 else ...[
                   for (int i = 0; i < visibleCount; i++) ...[
@@ -1840,7 +1869,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     if (i == 1 && spotlight != null) spotlight,
                   ],
                 ],
-                if (_pageFailed && confirmed)
+                if (_pageFailed && confirmed && _waitingSearch == null)
                   Semantics(
                       liveRegion: true,
                       child: Text(l10n.feedOlderFailed,
@@ -3141,7 +3170,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _feedNotice(AppLocalizations t, bool confirmed) {
-    final retry = !confirmed || _alertsFailed;
+    final retry = !confirmed || _alertsFailed || _pageFailed;
+    final more = _waitingSearch == null && _moreAlertIds.isNotEmpty;
     return Semantics(
         liveRegion: true,
         child: Container(
@@ -3167,11 +3197,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 ? t.feedUnconfirmed
                                 : _alertsFailed
                                     ? t.feedAlertError
-                                    : t.feedAlertGap,
+                                    : _pageFailed
+                                        ? t.feedOlderFailed
+                                        : more
+                                            ? t.feedAlertMore
+                                            : t.feedAlertGap,
                             style: TextStyle(
                                 color: feedForeground(context), height: 1.4))),
                   ]),
-                  TextButton(
+                  TextButton.icon(
+                      key: const ValueKey('saved-check'),
+                      icon: Icon(
+                          retry
+                              ? Icons.refresh_rounded
+                              : more
+                                  ? Icons.notifications_outlined
+                                  : Icons.expand_more_rounded,
+                          size: 18),
                       onPressed: _loadingMoreFeed || _checkingAlerts
                           ? null
                           : () {
@@ -3183,16 +3225,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   _waitingSearch = null;
                                 });
                                 _checkSavedSearches();
+                              } else if (more && !_pageFailed) {
+                                _refreshPendingSearches();
                               } else {
-                                _loadMoreFeed();
+                                _loadMoreFeed(search: _waitingSearch);
                               }
                             },
-                      child: Text(
+                      label: Text(
                           retry
                               ? t.commonRetry
                               : _loadingMoreFeed
                                   ? t.feedLoadingOlder
-                                  : t.feedContinueCheck,
+                                  : more
+                                      ? t.feedNextMatches
+                                      : t.feedContinueCheck,
                           textAlign: TextAlign.center))
                 ])));
   }

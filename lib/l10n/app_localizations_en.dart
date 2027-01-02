@@ -510,6 +510,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feedAlertError => 'Some saved searches could not be checked.';
 
   @override
+  String get feedAlertMore => 'More listings match your saved searches.';
+
+  @override
+  String get feedNextMatches => 'Check next matches';
+
+  @override
+  String get savedMatchAccess =>
+      'A listing matched your search. Open it to check access.';
+
+  @override
+  String get linkCheckFailed =>
+      'We couldn’t verify the listing. Check your connection and try again.';
+
+  @override
   String get feedAlertGap =>
       'Load older listings to check your saved searches back to your last visit.';
 

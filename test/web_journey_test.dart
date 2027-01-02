@@ -1,3 +1,6 @@
+import 'package:mutual_aid_swap_app/core/providers.dart';
+import 'package:mutual_aid_swap_app/core/repositories/demo_repositories.dart';
+import 'package:mutual_aid_swap_app/core/repositories/notification_repository.dart';
 import 'package:flutter/services.dart';
 import 'package:mutual_aid_swap_app/ui/screens/chat_screen.dart';
 import 'package:mutual_aid_swap_app/core/saved_search.dart';
@@ -54,6 +57,53 @@ import 'package:mutual_aid_swap_app/ui/screens/splash_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/home_screen.dart';
 import 'package:mutual_aid_swap_app/ui/screens/onboarding_screen.dart';
 import 'package:mutual_aid_swap_app/ui/widgets/community_headers.dart';
+
+class _InterruptedFeed extends DemoRequestRepository {
+  int attempts = 0;
+  @override
+  bool get hasMoreRequests => attempts < 2;
+  @override
+  bool coversSearchFeed(DateTime since,
+          {required bool includeBoundary, required bool publicOnly}) =>
+      publicOnly || attempts >= 2;
+  @override
+  Future<void> loadSearchPage(DateTime since,
+      {required bool includeBoundary, required bool publicOnly}) async {
+    if (++attempts == 1) throw StateError('page unavailable');
+    final store = DemoStore.instance;
+    store.updateRequest(store.requests.last);
+  }
+}
+
+class _InterruptedNotices extends DemoNotificationRepository {
+  bool interrupted = false;
+  @override
+  Future<void> notify(
+      {required String recipientId,
+      required String type,
+      required String actorId,
+      String actorName = '',
+      String listingId = '',
+      String listingTitle = '',
+      String applicationId = '',
+      int stars = 0,
+      String? dedupeKey}) {
+    if (!interrupted && listingId == 'match-2') {
+      interrupted = true;
+      throw StateError('write interrupted');
+    }
+    return super.notify(
+        recipientId: recipientId,
+        type: type,
+        actorId: actorId,
+        actorName: actorName,
+        listingId: listingId,
+        listingTitle: listingTitle,
+        applicationId: applicationId,
+        stars: stars,
+        dedupeKey: dedupeKey);
+  }
+}
 
 void main() {
   test('saved search resumes equal timestamps in id order across app opens',
@@ -204,18 +254,26 @@ void main() {
   });
 
   Future<void> show(
-      WidgetTester tester, Widget screen, Locale locale, double width) async {
+      WidgetTester tester, Widget screen, Locale locale, double width,
+      {bool interruptAlerts = false}) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, 780);
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
+        overrides: [
+          if (interruptAlerts)
+            requestRepositoryProvider.overrideWithValue(_InterruptedFeed()),
+          if (interruptAlerts)
+            notificationRepositoryProvider
+                .overrideWithValue(_InterruptedNotices())
+        ],
         child: MaterialApp(
-      locale: locale,
-      theme: AppTheme.light(),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      home: screen,
-    )));
+          locale: locale,
+          theme: AppTheme.light(),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: screen,
+        )));
     await tester.pumpAndSettle();
   }
 
@@ -331,6 +389,88 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  for (final interrupted in [false, true]) {
+    testWidgets(
+        'Seven tied matches resume from the feed without reopening the app (failures $interrupted)',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      final original = [...store.requests];
+      final searches = [...store.savedSearches];
+      final notices = [...store.notifications];
+      final translate = store.translateMessages;
+      store.translateMessages = false;
+      addTearDown(() {
+        store.translateMessages = translate;
+        store.requests
+          ..clear()
+          ..addAll(original);
+        store.savedSearches
+          ..clear()
+          ..addAll(searches);
+        store.notifications
+          ..clear()
+          ..addAll(notices);
+      });
+      final start = DateTime.now().subtract(const Duration(hours: 2));
+      store.savedSearches
+        ..clear()
+        ..addAll([
+          for (final id in ['one', 'two'])
+            SavedSearch(
+                id: id,
+                query: 'orchard',
+                createdAt: start,
+                lastCheckedAt: start)
+        ]);
+      store.requests.addAll([
+        for (var i = 0; i < 7; i++)
+          RequestModel(
+              id: 'match-$i',
+              ownerId: 'another',
+              title: 'Orchard visit $i',
+              description: 'Orchard',
+              offerCategory: 'other',
+              createdAt: start.add(const Duration(hours: 1)),
+              expiresAt: start.add(const Duration(days: 2)))
+      ]);
+      await show(tester, const HomeScreen(), const Locale('tr'), 390,
+          interruptAlerts: interrupted);
+      int count() => store.notifications
+          .where((n) => n.id.startsWith('ss_listing_match-'))
+          .length;
+      final more = find.byKey(const ValueKey('saved-check'));
+      Future<void> tapCheck() async {
+        await Scrollable.ensureVisible(tester.element(more), alignment: 0.6);
+        await tester.pumpAndSettle();
+        await tester.tap(more);
+        await tester.pumpAndSettle();
+      }
+
+      if (interrupted) {
+        final t = AppLocalizations.of(tester.element(find.byType(HomeScreen)))!;
+        expect(count(), 0);
+        await tapCheck();
+        expect(find.text(t.feedOlderFailed), findsOneWidget);
+        expect(
+            store.savedSearches.every((s) => s.lastCheckedAt == start), isTrue);
+        await tapCheck();
+        expect(find.text(t.feedAlertError), findsOneWidget);
+        expect(
+            store.savedSearches.firstWhere((s) => s.id == 'one').lastCheckedAt,
+            start);
+        await tapCheck();
+      }
+      expect(count(), 5);
+      expect(store.savedSearches.every((s) => s.lastCheckedId == 'match-4'),
+          isTrue);
+      await tapCheck();
+      expect(count(), 7);
+      expect(store.savedSearches.every((s) => s.lastCheckedId.isEmpty), isTrue);
+      expect(more, findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  }
   test('startup selects one destination from persisted choices', () {
     final store = DemoStore.instance;
     store.languageChosen = false;
@@ -984,6 +1124,8 @@ void main() {
       await show(tester, const NotificationsScreen(), locale, 350);
       final t = AppLocalizations.of(
           tester.element(find.byType(NotificationsScreen)))!;
+      expect(find.text(t.savedMatchAccess), findsOneWidget);
+      expect(find.text(t.notifSavedSearchBody('Bike')), findsNothing);
       final alert = find.byKey(const ValueKey('notif-old-alert'));
       await tester.ensureVisible(alert);
       await tester.pumpAndSettle();

@@ -22,7 +22,8 @@ import 'notification_repository.dart';
 abstract class CommunityRepository {
   Stream<LoadedRows<CommunityModel>> watchCommunities();
   Stream<List<CommunityModel>> watchJoined(String uid);
-  Stream<CommunityModel?> watchCommunity(String id);
+  Stream<CommunityModel?> watchCommunity(String id,
+      {bool confirmedOnly = false});
 
   Future<CommunityModel> createCommunity({
     required String ownerId,
@@ -197,13 +198,23 @@ class CommunityRepositoryImpl implements CommunityRepository {
   }
 
   @override
-  Stream<CommunityModel?> watchCommunity(String id) {
+  Stream<CommunityModel?> watchCommunity(String id,
+      {bool confirmedOnly = false}) {
     // doc('') throws ArgumentError synchronously; an empty id
     // (public listing, no community) simply has no community.
     if (id.isEmpty) return Stream<CommunityModel?>.value(null);
-    return _communities.doc(id).snapshots().map((doc) => doc.exists
-        ? CommunityModel.fromJson(doc.data() ?? {}, id: doc.id)
-        : null);
+    return _communities
+        .doc(id)
+        .snapshots(includeMetadataChanges: confirmedOnly)
+        .map((doc) {
+      if (confirmedOnly &&
+          (doc.metadata.isFromCache || doc.metadata.hasPendingWrites)) {
+        return null;
+      }
+      return doc.exists
+          ? CommunityModel.fromJson(doc.data() ?? {}, id: doc.id)
+          : null;
+    });
   }
 
   @override
@@ -829,7 +840,8 @@ class DemoCommunityRepository implements CommunityRepository {
   }
 
   @override
-  Stream<CommunityModel?> watchCommunity(String id) async* {
+  Stream<CommunityModel?> watchCommunity(String id,
+      {bool confirmedOnly = false}) async* {
     CommunityModel? find() {
       for (final c in _store.communities) {
         if (c.id == id) return c;

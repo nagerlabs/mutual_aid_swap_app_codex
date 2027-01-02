@@ -24,6 +24,23 @@ import 'community_detail_screen.dart';
 import 'group_chat_screen.dart';
 import 'my_requests_screen.dart';
 
+// Reuse the shared feed. Never render a historical saved-search title
+// from the inbox alone: its listing may now be private or inaccessible.
+final _visibleAlertTitles =
+    StreamProvider.autoDispose<Map<String, String>>((ref) {
+  final repo = ref.watch(requestRepositoryProvider);
+  return repo.watchRequests().map((rows) {
+    final ids = repo.publicPreviewIds;
+    return <String, String>{
+      for (final listing in rows)
+        if (!listing.isCommunityOnly &&
+            ids.contains(listing.id) &&
+            !DemoStore.instance.isBlocked(listing.ownerId))
+          listing.id: listing.title
+    };
+  });
+});
+
 class NotificationsScreen extends ConsumerStatefulWidget {
   final ValueChanged<ApplicationModel>? onFocusConnection;
   final void Function(String bucket)? onOpenConnections;
@@ -76,6 +93,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   }
 
   late Stream<List<AppNotification>> _notifications;
+  Map<String, String> _alertTitles = const {};
 
   Stream<List<AppNotification>> _watch() =>
       ref.read(notificationRepositoryProvider).watchNotifications(_uid);
@@ -261,7 +279,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ),
       NotificationType.savedSearchMatch => (
           title: l10n.notifSavedSearchTitle,
-          body: l10n.notifSavedSearchBody(_titleOf(n)),
+          body: _alertTitles.containsKey(n.listingId)
+              ? l10n.notifSavedSearchBody(_alertTitles[n.listingId]!)
+              : l10n.savedMatchAccess,
           icon: Icons.bookmark_rounded,
         ),
       NotificationType.communityJoinRequest => (
@@ -429,7 +449,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       } else {
         final listing = await ref
             .read(requestRepositoryProvider)
-            .getRequest(n.listingId)
+            .resolveLink(n.listingId)
             .timeout(limit);
         if (!mounted || !current()) return;
         if (listing == null ||
@@ -464,9 +484,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         }
       }
     } on TimeoutException {
-      reason = t.actionFailedRetry;
+      reason = t.linkCheckFailed;
     } catch (_) {
-      if (statusOnly) reason = t.linkApplicationMissing;
+      reason = statusOnly ? t.linkApplicationMissing : t.linkCheckFailed;
     } finally {
       if (mounted) setState(() => _opening = null);
     }
@@ -481,6 +501,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    _alertTitles = ref.watch(_visibleAlertTitles).asData?.value ?? const {};
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final surface = AppColors.surfaceOf(context);

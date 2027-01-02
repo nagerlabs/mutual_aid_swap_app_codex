@@ -42,6 +42,21 @@ class SavedSearch {
             alerted.isNotEmpty && alerted.length >= cap ? alerted.last.id : '');
   }
 
+  /// A completed timestamp (no ID) covers all ties at that instant.
+  /// Never let a slower tab rewind progress or edit a replacement search.
+  bool canAdvanceTo(SavedSearch next) {
+    if (id != next.id ||
+        !sameCriteria(next) ||
+        !createdAt.isAtSameMomentAs(next.createdAt)) {
+      return false;
+    }
+    final order = next.lastCheckedAt.compareTo(lastCheckedAt);
+    if (order != 0) return order > 0;
+    return lastCheckedId.isNotEmpty &&
+        (next.lastCheckedId.isEmpty ||
+            next.lastCheckedId.compareTo(lastCheckedId) > 0);
+  }
+
   bool sameCriteria(SavedSearch other) =>
       query.trim().toLowerCase() == other.query.trim().toLowerCase() &&
       city.trim().toLowerCase() == other.city.trim().toLowerCase() &&
@@ -193,4 +208,48 @@ DateTime savedSearchWatermark({
   if (alerted.length < cap || alerted.isEmpty) return now;
   final candidate = alerted.last.createdAt;
   return candidate.isAfter(previous) ? candidate : previous;
+}
+
+/// Check at most five candidates per user action, with one lookahead.
+/// Null means the feed or account changed mid-pass. No checkpoint is written
+/// until every eligible notification has been confirmed.
+Future<bool?> deliverSearchBatch({
+  required SavedSearch search,
+  required Iterable<RequestModel> listings,
+  required String uid,
+  required DateTime now,
+  required bool Function() valid,
+  required bool Function(String) blocked,
+  required Future<RequestModel?> Function(String) resolve,
+  required Future<void> Function(RequestModel) notify,
+  required Future<void> Function(SavedSearch) commit,
+  required Set<String> delivered,
+  double? Function(RequestModel)? distanceKm,
+}) async {
+  const size = 5;
+  final candidates = savedSearchNewMatches(
+      search, listings.where((r) => !blocked(r.ownerId)),
+      checkedAt: now, uid: uid, distanceKm: distanceKm, cap: size + 1);
+  final batch = candidates.take(size).toList();
+  for (final item in batch) {
+    if (!valid()) return null;
+    if (delivered.contains(item.id)) continue;
+    // Older pages can outlive a deletion, an edit or a membership change.
+    final current = await resolve(item.id);
+    if (!valid()) return null;
+    if (current == null ||
+        current.id != item.id ||
+        blocked(current.ownerId) ||
+        savedSearchNewMatches(search, [current],
+                uid: uid, checkedAt: now, distanceKm: distanceKm)
+            .isEmpty) {
+      continue;
+    }
+    await notify(current);
+    delivered.add(item.id);
+  }
+  if (!valid()) return null;
+  final more = candidates.length > size;
+  await commit(search.afterAlerts(batch, now, cap: more ? size : size + 1));
+  return more;
 }

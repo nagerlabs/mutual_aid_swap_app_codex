@@ -73,7 +73,7 @@ class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
             request.communityId.isNotEmpty)
         ? ref
             .read(communityRepositoryProvider)
-            .watchCommunity(request.communityId)
+            .watchCommunity(request.communityId, confirmedOnly: true)
         : Stream<CommunityModel?>.value(null);
   }
 

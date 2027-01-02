@@ -506,6 +506,21 @@ class AppLocalizationsNl extends AppLocalizations {
       'Niet alle opgeslagen zoekopdrachten konden worden gecontroleerd.';
 
   @override
+  String get feedAlertMore =>
+      'Er zijn meer resultaten voor je opgeslagen zoekopdrachten.';
+
+  @override
+  String get feedNextMatches => 'Volgende resultaten controleren';
+
+  @override
+  String get savedMatchAccess =>
+      'Een advertentie past bij je zoekopdracht. Open deze om de toegang te controleren.';
+
+  @override
+  String get linkCheckFailed =>
+      'De advertentie kon niet worden gecontroleerd. Controleer je verbinding en probeer het opnieuw.';
+
+  @override
   String get feedAlertGap =>
       'Laad oudere advertenties om je opgeslagen zoekopdrachten te controleren tot aan je vorige bezoek.';
 
