@@ -1687,6 +1687,31 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  Future<void> activateWithKeyboard(WidgetTester tester, Finder target) async {
+    final element = tester.element(target);
+    for (var i = 0; i < 45; i++) {
+      if (Focus.of(element).hasPrimaryFocus) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle();
+        return;
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+    }
+    fail('Keyboard could not reach $target');
+  }
+
+  testWidgets('Choose a first language by keyboard at 350px', (tester) async {
+    final store = DemoStore.instance;
+    final old = store.languageCode;
+    addTearDown(() => store.setLanguageCode(old));
+    await show(tester, const LanguageSelectScreen(useEntryFrame: true),
+        const Locale('en'), 350);
+    await activateWithKeyboard(tester, find.text('Deutsch'));
+    expect(store.languageCode, 'de');
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('Validate, preview and revise a listing without posting',
       (tester) async {
     await show(
@@ -1708,7 +1733,7 @@ void main() {
     await tap(t.commonNext);
     expect(find.text(t.publishListing), findsOneWidget);
     expect(find.text('Bisiklet tamiri'), findsOneWidget);
-    await tap(t.listingBack);
+    await activateWithKeyboard(tester, find.text(t.listingBack));
     await tap(t.listingBack);
     expect(find.text('Bisiklet tamiri'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());

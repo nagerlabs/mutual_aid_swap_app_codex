@@ -18,9 +18,11 @@ Pilot derlemesi yalnızca 127.0.0.1 üzerinde çalışır. Yerel test köprüsü
 - Ayrı Chrome profillerinde EN 1340, TR 390, DE 350 koyu, NL 375 koyu ve %135 yazı. Davet sayfasının genişliği, klavyeyle dil değişimi ve odak, uygulamaya geçiş, ref parametresi ve tarayıcı dilinden farklı seçilen dilin uygulamaya aktarılması kontrol edilir. Ek bağlantı denetimleri için `node test/invite_landing.cjs` çalıştır.
 - İlan, başvuru, seçim, buluşma, tamamlama, karşılıklı değerlendirme, kapalı arşivde yazma engeli ve onayla yeniden açma.
 - Bir ilan sahibi aynı anda iki adayı seçtiğinde son yerin yalnızca bir kişiye verilmesi ve katılımcıların başvuru durumlarıyla eşleşmesi.
-- Grup iptali, süre sonu, ağ kesintisinde özel ilanı gizleme, üyelik kaybından sonra eski bağlantıyı reddetme ve engellenen gönderenin mesaj yazamaması.
+- Grup iptali, süre sonu, ağ kesintisinde özel ilanı gizleme ve üyelik kaybından sonra eski bağlantıyı reddetme.
+- İkinci sekmede engelleme, ilk sekmede eski ilan ve bildirim hedefinin kapanması, iki yönde mesaj yazma reddi, engeli kaldırma ve karşı taraftan engelleme. Herkese açık ilan sunucuda herkese açık kalır. Engelleyen hesabın arayüzü ilanı gizler. Karşı tarafın engel listesi okunmaz.
+- Flutter testleri açık sohbetin kilitlenmesini, taslağı koruyarak geri dönüşü, ilan detayını, klavyeyle dil seçimini, önizlemeden geri dönüşü, Ctrl+Enter ile gönderme hatasında metnin korunmasını ve arşiv onayından Escape ile vazgeçmeyi denetler.
 
-Davet geçişinden sonra iş akışları uygulamanın gerçek veri katmanını kullanır. Kimlikler emülatörde anonimdir. Her düğmeye tıklanan bir kullanıcı testi veya canlı hesap doğrulaması yapılmaz.
+Davet geçişinden sonra iş akışları uygulamanın gerçek veri katmanını kullanır. Kimlikler yerel Auth emülatöründedir. Türkçe profilde iki sekme aynı geçici emülatör hesabına giriş yapar. Diğer profiller anonimdir. Her düğmeye tıklanan bir kullanıcı testi veya canlı hesap doğrulaması yapılmaz.
 
 ## İzinli hesaplarla kalan kontrol
 

@@ -13,6 +13,7 @@ import 'package:mutual_aid_swap_app/core/chat_meeting.dart';
 import 'package:mutual_aid_swap_app/core/deep_link.dart';
 import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
 import 'package:mutual_aid_swap_app/core/providers.dart';
+import 'package:mutual_aid_swap_app/core/inbox.dart';
 import 'package:mutual_aid_swap_app/core/locale_provider.dart';
 import 'package:mutual_aid_swap_app/core/repositories/safety_repository.dart';
 import 'package:mutual_aid_swap_app/main.dart' show MyApp;
@@ -30,6 +31,9 @@ Future<void> main() async {
           appId: '1:123456789:web:0123456789',
           messagingSenderId: '123456789'));
   await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
+  // Avoid restoring an emulator session before the next tab has connected
+  // its auth SDK to loopback. Sign in explicitly in both pilot tabs.
+  await FirebaseAuth.instance.setPersistence(Persistence.NONE);
   FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', 8080);
   final store = DemoStore.instance;
   await store.init();
@@ -44,9 +48,17 @@ Future<void> main() async {
   store.setTranslateMessages(false);
   store.setPresenceEnabled(false);
   store.setThemeMode(platform.platformBrightness.name);
-  final user = await FirebaseAuth.instance.authStateChanges().first ??
-      (await FirebaseAuth.instance.signInAnonymously()).user!;
-  final uid = user.uid;
+  final auth = FirebaseAuth.instance;
+  const email = 'tabs@example.invalid';
+  const password = 'local-emulator-only';
+  final credential = lang != 'tr'
+      ? await auth.signInAnonymously()
+      : Uri.base.queryParameters['session'] == 'resume'
+          ? await auth.signInWithEmailAndPassword(
+              email: email, password: password)
+          : await auth.createUserWithEmailAndPassword(
+              email: email, password: password);
+  final uid = credential.user!.uid;
   final repo = scope.read(requestRepositoryProvider);
   final apps = scope.read(applicationRepositoryProvider);
   final communities = scope.read(communityRepositoryProvider);
@@ -161,6 +173,31 @@ Future<void> main() async {
         await communities.removeMember(id, peer,
             actorId: uid, actorName: 'Pilot neighbour');
         return true;
+      case 'blocked':
+        return store.isBlocked(peer);
+      case 'unblock':
+        await SafetyRepository().unblockUser(blockerId: uid, blockedId: peer);
+        return !store.isBlocked(peer);
+      case 'oldLink':
+        final listing = await repo.resolveLink(id);
+        return listing != null && !store.isBlocked(listing.ownerId);
+      case 'noticeTarget':
+        final app = await apps.getApplication(id, uid);
+        if (app == null) return 'none';
+        final listing = await repo.resolveLink(app.requestId);
+        if (listing == null) return 'none';
+        return threadTarget(
+                AppNotification(
+                    id: 'previous',
+                    listingId: listing.id,
+                    applicationId: id,
+                    actorId: peer,
+                    type: NotificationType.chatReopenAccepted),
+                listing,
+                app,
+                uid,
+                store.isBlocked)
+            .name;
       case 'block':
         await SafetyRepository().blockUser(
             blockerId: uid, blockedId: peer, blockedName: 'Pilot neighbour');

@@ -27,6 +27,11 @@ import 'repositories/user_repository_impl.dart';
 final demoModeProvider =
     StateProvider<bool>((ref) => DemoStore.instance.demoMode);
 
+final blockRevisionProvider = StreamProvider.autoDispose<int>((ref) {
+  final store = DemoStore.instance;
+  return store.blockChanges.map((_) => store.blockRevision);
+});
+
 final authRepositoryProvider =
     Provider<AuthRepository>((ref) => AuthRepositoryImpl());
 

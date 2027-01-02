@@ -35,15 +35,11 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _anchors = List.generate(4, (_) => GlobalKey());
-  // Futures created once, not per build (loadBlocks previously
-  // refetched the block list on every rebuild).
-  late final Future<void> _blocksFuture;
   late final Future<bool> _adminFuture;
 
   @override
   void initState() {
     super.initState();
-    _blocksFuture = SafetyRepository().loadBlocks(currentFirebaseUid());
     _adminFuture =
         ref.read(moderationRepositoryProvider).isAdmin(currentFirebaseUid());
   }
@@ -455,8 +451,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               AppLocalizations.of(context)!.safetyTipsBody,
             ),
           ),
-          FutureBuilder<void>(
-            future: _blocksFuture,
+          StreamBuilder<void>(
+            stream: DemoStore.instance.blockChanges,
             builder: (context, _) => _tile(
               context,
               Icons.block_rounded,
@@ -538,49 +534,62 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   Future<void> _showBlockedUsers(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context)!;
+    final store = DemoStore.instance;
+    final uid = store.demoMode ? DemoStore.demoUid : currentFirebaseUid();
+    final pending = <String>{};
+    String? failed;
     await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSt) {
-          final blocked = DemoStore.instance.blockedUsers;
-          return AlertDialog(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            title: Text(l10n.blockedUsers),
-            content: blocked.isEmpty
-                ? Text(l10n.noBlockedUsers)
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: blocked.entries
-                        .map(
-                          (e) => ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.person_off_outlined),
-                            title: LiveNameText(uid: e.key, fallback: e.value),
-                            trailing: TextButton(
-                              onPressed: () async {
-                                await SafetyRepository().unblockUser(
-                                  blockerId: DemoStore.instance.demoMode
-                                      ? DemoStore.demoUid
-                                      : currentFirebaseUid(),
-                                  blockedId: e.key,
-                                );
-                                setSt(() {});
-                              },
-                              child: Text(l10n.unblock),
-                            ),
-                          ),
-                        )
-                        .toList(),
+        builder: (ctx, setSt) => StreamBuilder<void>(
+          stream: store.blockChanges,
+          builder: (ctx, _) {
+            final entries = store.blockOwnerUid == uid
+                ? store.blockedUsers.entries.toList()
+                : const <MapEntry<String, String>>[];
+            return AlertDialog(
+              scrollable: true,
+              title: Text(l10n.blockedUsers),
+              content: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (entries.isEmpty) Text(l10n.noBlockedUsers),
+                for (final e in entries) ...[
+                  LiveNameText(uid: e.key, fallback: e.value),
+                  if (failed == e.key) Text(l10n.actionFailedRetry),
+                  TextButton.icon(
+                    icon: const Icon(Icons.person_add_alt_outlined),
+                    onPressed: pending.contains(e.key)
+                        ? null
+                        : () async {
+                            setSt(() {
+                              pending.add(e.key);
+                              failed = null;
+                            });
+                            try {
+                              await SafetyRepository().unblockUser(
+                                  blockerId: uid, blockedId: e.key);
+                            } catch (_) {
+                              failed = e.key;
+                            } finally {
+                              if (ctx.mounted) {
+                                setSt(() {
+                                  pending.remove(e.key);
+                                });
+                              }
+                            }
+                          },
+                    label: Text(l10n.unblock),
                   ),
-            actions: [
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(l10n.commonOk),
-              ),
-            ],
-          );
-        },
+                  if (e != entries.last) const Divider(),
+                ],
+              ]),
+              actions: [
+                FilledButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: Text(l10n.commonOk)),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

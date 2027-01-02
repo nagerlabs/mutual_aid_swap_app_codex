@@ -85,7 +85,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _messageFocus = FocusNode();
   final _scrollController = ScrollController();
   DateTime? _readMarkedThrough;
-  late Stream<List<MessageModel>> _messages;
+  Stream<List<MessageModel>>? _messages;
   StreamSubscription<List<ApplicationModel>>? _appSub;
   String _partnerName = '';
   int _activeCount = 0;
@@ -238,7 +238,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void initState() {
     super.initState();
     _checkRating();
-    _messages = _watch();
     ref.read(personalRepositoryProvider).markRead(_uid, widget.application.id);
     if (DemoStore.instance.presenceEnabled) {
       _presenceSub = ref
@@ -279,7 +278,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ? !DemoStore.instance.demoMode
             : live.ownerId != widget.request.ownerId ||
                 live.applicantId != widget.application.applicantId ||
-                !visibleApplication(live, _uid, DemoStore.instance.isBlocked);
+                // A local block is reversible and tracked separately from loss of access.
+                !visibleApplication(live, _uid, (_) => false);
         if (live != null && !_accessLost) {
           _status = live.status;
           _app = live;
@@ -1134,7 +1134,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = AppColors.textOf(context);
     final muted = AppColors.mutedOf(context);
     final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
-    if (_accessLost) {
+    ref.watch(blockRevisionProvider);
+    ref.listen(blockRevisionProvider, (_, next) {
+      if (_otherBlocked) {
+        _typing.stop();
+        _messageFocus.unfocus();
+      }
+    });
+    if (_accessLost || _otherBlocked) {
+      // The old StreamBuilder is removed. Reopen with a fresh subscription.
+      _messages = null;
       return Scaffold(
           appBar: AppBar(title: Text(l10n.chat)),
           body: Center(
@@ -1143,7 +1152,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     const Icon(Icons.lock_outline_rounded, size: 40),
                     const SizedBox(height: 14),
-                    Text(l10n.linkChatMissing, textAlign: TextAlign.center),
+                    Text(
+                        _otherBlocked
+                            ? l10n.blockedChatNote
+                            : l10n.linkChatMissing,
+                        textAlign: TextAlign.center),
                     const SizedBox(height: 14),
                     FilledButton(
                         onPressed: () => Navigator.maybePop(context),
@@ -1364,7 +1377,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                         child: SingleChildScrollView(child: _archiveBanner())),
                   Expanded(
                     child: StreamBuilder<List<MessageModel>>(
-                      stream: _messages,
+                      stream: _messages ??= _watch(),
                       builder: (context, snap) {
                         final list = snap.data ?? const <MessageModel>[];
 

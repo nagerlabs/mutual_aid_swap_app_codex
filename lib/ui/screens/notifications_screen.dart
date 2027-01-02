@@ -28,6 +28,7 @@ import 'my_requests_screen.dart';
 // from the inbox alone: its listing may now be private or inaccessible.
 final _visibleAlertTitles =
     StreamProvider.autoDispose<Map<String, String>>((ref) {
+  ref.watch(blockRevisionProvider);
   final repo = ref.watch(requestRepositoryProvider);
   return repo.watchRequests().map((rows) {
     final ids = repo.publicPreviewIds;
@@ -395,6 +396,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
 
     if (target == InboxTarget.none) return;
+    if (DemoStore.instance.isBlocked(n.actorId) &&
+        target != InboxTarget.community &&
+        target != InboxTarget.group) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(target == InboxTarget.listing
+              ? t.listingLinkBlocked
+              : t.blockedChatNote)));
+      return;
+    }
     if (target == InboxTarget.community) {
       Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => CommunityDetailScreen(communityId: n.listingId)));

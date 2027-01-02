@@ -38,17 +38,38 @@ import 'public_profile_screen.dart';
 import '../../core/providers.dart';
 import '../../core/inbox.dart';
 
-class RequestDetailScreen extends ConsumerStatefulWidget {
+class RequestDetailScreen extends ConsumerWidget {
   final RequestModel request;
 
   const RequestDetailScreen({super.key, required this.request});
 
   @override
-  ConsumerState<RequestDetailScreen> createState() =>
-      _RequestDetailScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final uid =
+        DemoStore.instance.demoMode ? DemoStore.demoUid : currentFirebaseUid();
+    ref.watch(blockRevisionProvider);
+    if (request.ownerId != uid &&
+        DemoStore.instance.isBlocked(request.ownerId)) {
+      return Scaffold(
+          appBar: AppBar(),
+          body: Center(
+              child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(AppLocalizations.of(context)!.listingLinkBlocked,
+                      textAlign: TextAlign.center))));
+    }
+    return _VisibleDetail(request: request, key: ValueKey(request.id));
+  }
 }
 
-class _RequestDetailScreenState extends ConsumerState<RequestDetailScreen> {
+class _VisibleDetail extends ConsumerStatefulWidget {
+  final RequestModel request;
+  const _VisibleDetail({super.key, required this.request});
+  @override
+  ConsumerState<_VisibleDetail> createState() => _RequestDetailScreenState();
+}
+
+class _RequestDetailScreenState extends ConsumerState<_VisibleDetail> {
   RequestModel get request => widget.request;
   // Streams created once, not per build.
   late final Stream<Set<String>> _favorites;

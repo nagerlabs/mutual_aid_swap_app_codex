@@ -250,7 +250,7 @@ class DemoStore {
       } catch (_) {}
     }
     // Block mirror is per account: it starts empty on cold start
-    // and is filled for the signed-in uid by loadBlocks (or the
+    // and is filled for the signed-in uid by watchBlocks (or the
     // demo uid in demo mode), never carried across accounts.
     final blockedRaw = _prefs!.getString('blocked_users');
     final photosRaw = _prefs!.getString('demo_listing_photos');
@@ -1383,6 +1383,31 @@ class DemoStore {
   /// blocks never filter another user's feed on a shared device.
   String _blockOwnerUid = '';
   String get blockOwnerUid => _blockOwnerUid;
+  int _blockRevision = 0;
+  int get blockRevision => _blockRevision;
+  final _blockChanges = StreamController<void>.broadcast();
+  Stream<void> get blockChanges => _blockChanges.stream;
+
+  void _notifyBlocks() {
+    _blockRevision++;
+    _blockChanges.add(null);
+    _notify();
+  }
+
+  /// A delayed read must not undo newer changes or switch accounts.
+  bool applyBlockSnapshot(String uid, Map<String, String> blocks,
+      {int? expectedRevision}) {
+    if (uid.isEmpty ||
+        uid != _blockOwnerUid ||
+        (expectedRevision != null && expectedRevision != _blockRevision)) {
+      return false;
+    }
+    if (blocks.length != blockedUsers.length ||
+        blocks.entries.any((e) => blockedUsers[e.key] != e.value)) {
+      replaceBlockedUsers(uid, blocks);
+    }
+    return true;
+  }
 
   String get _blockedPrefsKey => _blockOwnerUid.isEmpty
       ? 'blocked_users'
@@ -1408,7 +1433,7 @@ class DemoStore {
         } catch (_) {}
       }
     }
-    _notify();
+    _notifyBlocks();
   }
 
   /// Replaces the mirror with the authoritative list for [uid]
@@ -1419,19 +1444,19 @@ class DemoStore {
       ..clear()
       ..addAll(blocks);
     _saveString(_blockedPrefsKey, jsonEncode(blockedUsers));
-    _notify();
+    _notifyBlocks();
   }
 
   void blockUser(String userId, String name) {
     blockedUsers[userId] = name;
     _saveString(_blockedPrefsKey, jsonEncode(blockedUsers));
-    _notify();
+    _notifyBlocks();
   }
 
   void unblockUser(String userId) {
     blockedUsers.remove(userId);
     _saveString(_blockedPrefsKey, jsonEncode(blockedUsers));
-    _notify();
+    _notifyBlocks();
   }
 
   void addReport({

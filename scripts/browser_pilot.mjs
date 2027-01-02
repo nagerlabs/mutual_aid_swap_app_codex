@@ -62,6 +62,11 @@ async function open(lang, width, theme = 'light') {
     viewport: { width, height: width > 600 ? 900 : 800 },
     serviceWorkers: 'block',
   });
+  // Demo Auth and Firestore traffic must stay on loopback.
+  await ctx.route(
+    /^https?:\/\/(?:identitytoolkit|securetoken|firestore)\.googleapis\.com\//,
+    (route) => route.abort(),
+  );
   const page = await ctx.newPage();
   page.on('pageerror', (e) => {
     errors.push(e.message);
@@ -145,6 +150,32 @@ try {
   assert.equal(new Set([a.uid, b.uid, c.uid]).size, 3);
   report('three separate Chrome sessions');
   await Promise.all([capture(b, 'mobile'), capture(c, 'dark')]);
+  // A second tab shares the signed-in identity, not Dart memory.
+  const second = await b.ctx.newPage();
+  second.on('pageerror', (e) => {
+    errors.push(e.message);
+    console.log('PAGE ERROR second', e.message.slice(0, 200));
+  });
+  second.on('console', (m) => {
+    if (env.ELVER_TRACE && m.type() === 'error')
+      console.log('second', m.text().slice(0, 220));
+  });
+  await second.goto(url + '?ref=pilot&lang=tr&session=resume', {
+    waitUntil: 'domcontentloaded',
+  });
+  await second.waitForFunction(() => typeof window.elverPilot === 'function');
+  const remote = (op) =>
+    second.evaluate(
+      async (command) => {
+        const result = JSON.parse(
+          await window.elverPilot(JSON.stringify(command)),
+        );
+        if (result.error) throw new Error(result.error);
+        return result.value;
+      },
+      { op, peer: a.uid },
+    );
+  assert.equal(await remote('who'), b.uid);
   const id = await a.run('create', { title: 'Bicycle repair on Saturday' });
   await b.wait('visible', { id });
   const app = await b.run('apply', { id, peer: a.uid });
@@ -219,9 +250,25 @@ try {
   assert.equal(await b.run('read', { id: privateId }), null);
   assert.equal(await b.run('visible', { id: privateId }), false);
   report('offline, lost membership, reconnect and old link');
-  assert.equal(await b.run('block', { peer: a.uid }), true);
+  assert.equal(await remote('block'), true);
+  await b.wait('blocked', { peer: a.uid });
+  assert.equal(await b.run('oldLink', { id }), false);
+  assert.equal(await b.run('noticeTarget', { id: app, peer: a.uid }), 'none');
   await denied(a.run('meet', { id: app }));
-  report('blocked sender');
+  await denied(b.run('meet', { id: app }));
+  report('second-tab block hides old listing and notice, both writes denied');
+  assert.equal(await remote('unblock'), true);
+  await b.wait('blocked', { peer: a.uid }, false);
+  assert.equal(await b.run('oldLink', { id }), true);
+  assert.equal(await b.run('noticeTarget', { id: app, peer: a.uid }), 'chat');
+  await a.run('meet', { id: app });
+  await second.close();
+  assert.equal(await a.run('block', { peer: b.uid }), true);
+  assert.equal(await a.run('noticeTarget', { id: app, peer: b.uid }), 'none');
+  await denied(b.run('meet', { id: app }));
+  assert.equal(await a.run('unblock', { peer: b.uid }), true);
+  await b.run('meet', { id: app });
+  report('unblock, reverse block and return to approved conversation');
   const nl = await open('nl', 375, 'dark');
   await capture(nl, 'dutch');
   assert.deepEqual(errors, []);

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import 'elver_feed.dart';
@@ -67,36 +68,47 @@ class ChatComposer extends StatelessWidget {
                             onPressed: enabled ? file : null),
                       ],
                       Expanded(
-                          child: TextField(
-                              controller: controller,
-                              focusNode: focusNode,
-                              enabled: enabled,
-                              minLines: 1,
-                              maxLines: MediaQuery.sizeOf(context).height -
-                                          MediaQuery.viewInsetsOf(context)
-                                              .bottom <
-                                      520
-                                  ? 2
-                                  : 4,
-                              textInputAction: TextInputAction.send,
-                              onSubmitted: (_) {
-                                if (enabled) send();
-                              },
-                              decoration: InputDecoration(
-                                  hintText: t.writeMessageHint,
-                                  hintMaxLines: 1,
-                                  hintStyle: TextStyle(
-                                      color: AppColors.mutedOf(context)),
-                                  filled: true,
-                                  fillColor: AppColors.surfaceOf(context),
-                                  enabledBorder: edge,
-                                  disabledBorder: edge,
-                                  focusedBorder: edge.copyWith(
-                                      borderSide: BorderSide(
-                                          color: AppColors.primaryOf(context),
-                                          width: 1.5)),
-                                  contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 16, vertical: 12)))),
+                          child: CallbackShortcuts(
+                              bindings: {
+                            if (enabled) ...{
+                              const SingleActivator(LogicalKeyboardKey.enter,
+                                  control: true, includeRepeats: false): send,
+                              const SingleActivator(LogicalKeyboardKey.enter,
+                                  meta: true, includeRepeats: false): send,
+                            }
+                          },
+                              child: TextField(
+                                  controller: controller,
+                                  focusNode: focusNode,
+                                  enabled: enabled,
+                                  minLines: 1,
+                                  maxLines: MediaQuery.sizeOf(context).height -
+                                              MediaQuery.viewInsetsOf(context)
+                                                  .bottom <
+                                          520
+                                      ? 2
+                                      : 4,
+                                  textInputAction: TextInputAction.send,
+                                  onSubmitted: (_) {
+                                    if (enabled) send();
+                                  },
+                                  decoration: InputDecoration(
+                                      hintText: t.writeMessageHint,
+                                      hintMaxLines: 1,
+                                      hintStyle: TextStyle(
+                                          color: AppColors.mutedOf(context)),
+                                      filled: true,
+                                      fillColor: AppColors.surfaceOf(context),
+                                      enabledBorder: edge,
+                                      disabledBorder: edge,
+                                      focusedBorder: edge.copyWith(
+                                          borderSide: BorderSide(
+                                              color:
+                                                  AppColors.primaryOf(context),
+                                              width: 1.5)),
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                              horizontal: 16, vertical: 12))))),
                       const SizedBox(width: 8),
                       IconButton.filled(
                           tooltip: t.sendMessage,

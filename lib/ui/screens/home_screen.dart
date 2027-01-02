@@ -109,6 +109,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _feedError = false;
   bool _appsError = false;
   late final StreamSubscription<void> _storeSub;
+  StreamSubscription<void>? _blocksSub;
+  final _blocksReady = Completer<void>();
   late final StreamSubscription<List<AppNotification>> _notifSub;
   final _searchController = TextEditingController();
   final _searchFocus = FocusNode();
@@ -292,6 +294,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
+  void _listenBlocks() {
+    _blocksSub?.cancel();
+    _blocksSub = SafetyRepository().watchBlocks(_uid).listen((_) {
+      if (!_blocksReady.isCompleted) _blocksReady.complete();
+      if (mounted && _profileLoaded) _checkSavedSearches();
+    }, onError: (_) {});
+  }
+
   void _subscribeRequests() {
     _reqSub?.cancel();
     _reqSub =
@@ -413,6 +423,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final t = AppLocalizations.of(context)!;
     String reason;
     try {
+      await _blocksReady.future.timeout(const Duration(seconds: 8));
+      if (!mounted || uid != _uid) return;
       final listing = await ref
           .read(requestRepositoryProvider)
           .resolveLink(id)
@@ -433,6 +445,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (!mounted || _uid != uid) return;
     final action = await showLinkFailure(context, reason, connections: false);
     if (mounted && _uid == uid && action == LinkAction.retry) {
+      if (!_blocksReady.isCompleted) _listenBlocks();
       await _openListingLink(id);
     }
   }
@@ -504,6 +517,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _feedError = false;
       _loading = _allRequests.isEmpty;
     });
+    if (!_blocksReady.isCompleted) _listenBlocks();
     if (_reqSub != null) {
       // Shared feed stream: restart its queries from page one
       // instead of resubscribing (other screens share it too).
@@ -546,6 +560,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
       setState(() {});
     });
+    _listenBlocks();
     _subscribeRequests();
     _subscribeApplications();
     ref.listenManual(joinedGroupsProvider(_uid), (_, next) {
@@ -567,8 +582,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (DemoStore.instance.demoMode) {
       _profile = DemoStore.instance.demoUser();
     }
+    var blockRevision = DemoStore.instance.blockRevision;
     _storeSub = DemoStore.instance.changes.listen((_) {
       if (!mounted) return;
+      if (blockRevision != DemoStore.instance.blockRevision) {
+        blockRevision = DemoStore.instance.blockRevision;
+        _syncThreads();
+      }
       setState(() {
         if (DemoStore.instance.demoMode) {
           _profile = DemoStore.instance.demoUser();
@@ -628,10 +648,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ].contains(app.status)) {
       return null;
     }
-    // Archive deleted from my own view: no preview/unread either.
-    if (app.status == 'completed' &&
-        app.chatReopenState != ChatReopenState.open &&
-        app.archiveHiddenFor.contains(_uid)) {
+    if (!visibleApplication(app, _uid, DemoStore.instance.isBlocked)) {
       return null;
     }
     final req = _requestById(app.requestId);
@@ -794,12 +811,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _loadProfile() async {
-    final blocks = SafetyRepository().loadBlocks(_uid);
     try {
       final user = await ref.read(userRepositoryProvider).getUser(_uid);
       if (user != null && mounted) setState(() => _profile = user);
     } catch (_) {}
-    await blocks;
     if (!mounted) return;
     _profileLoaded = true;
     _checkSavedSearches();
@@ -816,7 +831,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         _alertsFailed) {
       return;
     }
-    if (!DemoStore.instance.demoMode && !_profileLoaded) return;
+    if (!DemoStore.instance.demoMode &&
+        (!_profileLoaded || !_blocksReady.isCompleted)) {
+      return;
+    }
     final repo = ref.read(requestRepositoryProvider);
     if (!repo.feedConfirmed) return;
     bool covered(SavedSearch s) => repo.coversSearchFeed(s.lastCheckedAt,
@@ -1076,6 +1094,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _debounce?.cancel();
     _reqSub?.cancel();
     _appSub?.cancel();
+    _blocksSub?.cancel();
     _storeSub.cancel();
     _notifSub.cancel();
     _favSub?.cancel();
@@ -1120,7 +1139,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final locale = Localizations.localeOf(context).languageCode;
     final cacheKey = '$_requestsVersion|$_kindFilter|$_category|$_query|'
         '$_radiusKm|$_sort|$locale|${_favorites.length}|'
-        '${DemoStore.instance.blockedUsers.length}|'
+        '${DemoStore.instance.blockRevision}|'
         '${_profile.skills.join(',')}|${_profile.latitude}|'
         '${_profile.longitude}|$_uid|$_myCommunitiesOnly|'
         '${_myCommunityIds.length}';

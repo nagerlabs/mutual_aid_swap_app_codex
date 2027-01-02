@@ -74,71 +74,62 @@ class SafetyRepository {
     required String blockedId,
     required String blockedName,
   }) async {
-    // Mirror belongs to the blocker account, nobody else's.
-    DemoStore.instance.setBlockOwner(_demo ? DemoStore.demoUid : blockerId);
-    DemoStore.instance.blockUser(blockedId, blockedName);
-    if (_demo || blockerId.isEmpty) return;
-    try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(blockerId)
-          .collection('blocks')
-          .doc(blockedId)
-          .set({
-        'name': blockedName,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    } catch (_) {
-      rethrow; // rules-side block must exist, not just local mirror
+    final store = DemoStore.instance;
+    if (_demo) {
+      store.setBlockOwner(DemoStore.demoUid);
+      store.blockUser(blockedId, blockedName);
+      return;
+    }
+    if (blockerId.isEmpty || blockedId.isEmpty || blockerId == blockedId) {
+      throw StateError('invalid-block');
+    }
+    await FirebaseFirestore.instance
+        .doc('users/$blockerId/blocks/$blockedId')
+        .set({
+      'name': blockedName,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    if (store.blockOwnerUid == blockerId && !store.isBlocked(blockedId)) {
+      store.blockUser(blockedId, blockedName);
     }
   }
 
-  /// Loads the signed-in user's Firestore block list into the local
-  /// mirror, so feed filtering and the Settings subtitle are right
-  /// after a fresh sign-in (previously only same-device blocks
-  /// showed, and the subtitle wrongly said "no one blocked").
-  Future<void> loadBlocks(String uid) async {
-    if (_demo) {
-      DemoStore.instance.setBlockOwner(DemoStore.demoUid);
-      return;
-    }
-    if (uid.isEmpty) {
-      DemoStore.instance.setBlockOwner('');
-      return;
-    }
-    // Point the mirror at this account first (clears any previous
-    // account's list immediately), then replace with Firestore's.
-    DemoStore.instance.setBlockOwner(uid);
-    try {
-      final snap = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .collection('blocks')
-          .limit(500)
-          .get();
-      DemoStore.instance.replaceBlockedUsers(uid, {
-        for (final doc in snap.docs)
-          doc.id: (doc.data()['name'] ?? '').toString(),
-      });
-    } catch (_) {}
+  /// Follow only the signed-in user's own list. Never replace a complete
+  /// list with a cache fragment, a capped page or an uncommitted deletion.
+  Stream<void> watchBlocks(String uid) {
+    final store = DemoStore.instance;
+    store.setBlockOwner(_demo ? DemoStore.demoUid : uid);
+    if (_demo || uid.isEmpty) return Stream.value(null);
+    return FirebaseFirestore.instance
+        .collection('users/$uid/blocks')
+        .snapshots(includeMetadataChanges: true)
+        .where((snap) =>
+            !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites)
+        .where((snap) => store.applyBlockSnapshot(uid, {
+              for (final doc in snap.docs)
+                doc.id: (doc.data()['name'] ?? '').toString(),
+            }))
+        .map<void>((_) {});
   }
 
   Future<void> unblockUser({
     required String blockerId,
     required String blockedId,
   }) async {
-    DemoStore.instance.setBlockOwner(_demo ? DemoStore.demoUid : blockerId);
-    DemoStore.instance.unblockUser(blockedId);
-    if (_demo || blockerId.isEmpty) return;
-    try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(blockerId)
-          .collection('blocks')
-          .doc(blockedId)
-          .delete();
-    } catch (_) {
-      rethrow;
+    final store = DemoStore.instance;
+    if (_demo) {
+      store.setBlockOwner(DemoStore.demoUid);
+      store.unblockUser(blockedId);
+      return;
+    }
+    if (blockerId.isEmpty || blockedId.isEmpty) {
+      throw StateError('invalid-block');
+    }
+    await FirebaseFirestore.instance
+        .doc('users/$blockerId/blocks/$blockedId')
+        .delete();
+    if (store.blockOwnerUid == blockerId && store.isBlocked(blockedId)) {
+      store.unblockUser(blockedId);
     }
   }
 }

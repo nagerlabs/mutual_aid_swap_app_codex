@@ -184,9 +184,10 @@ class _LanguageOption extends StatelessWidget {
       selected: selected,
       label: label,
       child: InkWell(
+        focusColor: const Color(0x55ff7800),
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        child: Container(
+        child: Ink(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           decoration: BoxDecoration(
             color: onPaper

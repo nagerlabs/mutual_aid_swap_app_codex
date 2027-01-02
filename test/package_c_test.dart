@@ -1,4 +1,5 @@
-import 'dart:typed_data';
+import 'package:flutter/services.dart';
+import 'package:mutual_aid_swap_app/ui/screens/request_detail_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:mutual_aid_swap_app/core/chat_meeting.dart';
@@ -347,6 +348,22 @@ void main() {
   });
 
   group('block mirror isolation', () {
+    test('late block reads cannot replace another account or a newer edit', () {
+      final store = DemoStore.instance;
+      store.setBlockOwner('before');
+      final old = store.blockRevision;
+      store.setBlockOwner('after');
+      expect(store.applyBlockSnapshot('before', {'a': 'A'}), isFalse);
+      store.blockUser('b', 'B');
+      expect(store.applyBlockSnapshot('after', {}, expectedRevision: old),
+          isFalse);
+      final revision = store.blockRevision;
+      expect(store.applyBlockSnapshot('after', {'c': 'C'}), isTrue);
+      expect(store.blockRevision, greaterThan(revision));
+      expect(store.isBlocked('b'), isFalse);
+      expect(store.isBlocked('c'), isTrue);
+      store.setBlockOwner('');
+    });
     test('switching accounts clears the previous list', () {
       final store = DemoStore.instance;
       store.setBlockOwner('account-a');
@@ -668,6 +685,12 @@ void main() {
           await tester.pumpAndSettle();
         }
 
+        await tap(find.text(t.chatReopenAccept));
+        expect(find.byType(AlertDialog), findsOneWidget);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text(t.chatReopenAccept), findsOneWidget);
         await tap(find.text(t.rateHelp));
         expect(find.text(t.skipRating), findsNothing);
         expect(
@@ -733,6 +756,42 @@ void main() {
       });
     }
 
+    testWidgets(
+        'A live block locks the open chat and old listing and keeps the draft',
+        (tester) async {
+      final store = DemoStore.instance;
+      store.demoMode = true;
+      store.setBlockOwner(DemoStore.demoUid);
+      addTearDown(() {
+        store.unblockUser('owner-1');
+        store.demoMode = false;
+      });
+      await tester.pumpWidget(_wrap(
+          ChatScreen(request: request(), application: application()),
+          overrides: [
+            messageRepositoryProvider
+                .overrideWithValue(_FailingMessageRepository()),
+          ]));
+      await tester.pumpAndSettle();
+      final t = AppLocalizations.of(tester.element(find.byType(ChatScreen)))!;
+      await tester.enterText(find.byType(TextField), 'Keep this draft');
+      store.blockUser('owner-1', 'Owner');
+      await tester.pumpAndSettle();
+      expect(find.text(t.blockedChatNote), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      store.unblockUser('owner-1');
+      await tester.pumpAndSettle();
+      expect(find.text('Keep this draft'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_wrap(RequestDetailScreen(request: request())));
+      await tester.pumpAndSettle();
+      store.blockUser('owner-1', 'Owner');
+      await tester.pumpAndSettle();
+      expect(find.text(t.listingLinkBlocked), findsOneWidget);
+      expect(find.text(request().title), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('failed send restores the typed text', (tester) async {
       DemoStore.instance.demoMode = true;
       addTearDown(() => DemoStore.instance.demoMode = false);
@@ -749,7 +808,9 @@ void main() {
       ));
       await tester.pump();
       await tester.enterText(find.byType(TextField), 'hello neighbour');
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       final field = tester.widget<TextField>(find.byType(TextField));
