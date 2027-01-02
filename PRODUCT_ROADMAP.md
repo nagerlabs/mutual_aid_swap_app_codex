@@ -49,14 +49,26 @@ Başlangıç noktaları · `saved_search.dart`, `home_screen.dart`, `focused_pag
 
 **Doğrulama** — Aynı anda eklenmiş yedi ilanı iki takiple sınayan test, hem normal akışta hem ikinci sayfa ve bildirim hatasından sonra yedi tekil kayıt üretti. Yetki değişiminde kayıt açma ve bildirim oluşturma kontrolleri emülatörde geçti. Gerçek tarayıcı ağ kesintisi 4. pakette.
 
-## 4. İki hesapla web pilotu ve son düzeltmeler — Sıradaki
+## 4. İki hesapla web pilotu ve son düzeltmeler — Yerel pilot geçti
 
 - [ ] Test ortamında izinli iki hesapla davet, ilan, başvuru, seçim, buluşma, tamamlama, karşılıklı değerlendirme ve arşiv akışını doğrula. İptal ve süre sonu yollarını ayrıca dene.
 - [ ] İki ayrı tarayıcı oturumunda ağ kesintisi, üyelik kaybı ve engelleme sonrasında eski bağlantıları kontrol et. Son kontenjan için iki aday ve bir ilan sahibi gerektiren yarışı emülatörde üç kimlikle sına.
 - [ ] 350–390 piksel mobil web ve masaüstünde dört dil, koyu tema, büyük yazı ve klavye kullanımını kritik ekranlarda denetle. Tespit edilen sorunları aynı pakette düzelt.
-- [ ] Sonuçları sürüm ve ortam bilgisiyle kaydet. Hesap erişimi nedeniyle çalıştırılamayan senaryoları açık bırak.
+- [x] Sonuçları sürüm ve ortam bilgisiyle kaydet. Hesap erişimi nedeniyle çalıştırılamayan senaryoları açık bırak.
 
 **Bitiş ölçütü** — Kritik akışlar gerçek tarayıcıda doğrulanır. Yetkisiz görünürlük, veri kaybı, çift seçim veya akışı durduran ekran hatası kalmaz. Pilot için açık riskler yayımdan önce listelenir.
+
+**6fbde36** — [Yerel Chrome pilotu](docs/WEB_PILOT.md) ve 556 Flutter testi geçti. Emülatörde üç kimlikle son yer yarışı, çevrimdışı üyelik kaybı ve eski ilan bağlantısı, engellenen gönderen, iptal ve süre sonu doğrulandı. Davet ve ana sayfa EN 1340, TR 390, DE 350 koyu, NL 375 koyu %135 yazıyla kontrol edildi. Test sitesindeki index.html ve main.dart.js derlemeyle eşleşti. İzinli iki hesapla canlı akış, engelleme sonrası eski bağlantılar ve tüm kritik ekranlarda klavye denetimi açık.
+
+## 5. Davet ve ilk ziyaret deneyimi
+
+- [ ] Dil seçimini davetten uygulamaya kadar koru. Kayıtlı tercihleri ve ilan, topluluk, kod, kampanya ve rehber bağlantılarını gözet.
+- [ ] Dil değişiminde klavye odağı, erişilebilir adlar, mobil düzen ve koyu görünümü dört dilde denetle. Davet bağlantısı testlerini genişlet.
+
+## 6. Pilotun izlenmesi ve geri bildirim
+
+- [ ] Mevcut pilot ölçümlerini ve geri bildirim akışını incele. İlk ilan, ilk yanıt ve tamamlamada hangi bilgiler eksik kalıyor belirle. Eksik veriyle yanıltıcı oran gösterme.
+- [ ] İzin veya maliyet gerektirmeyen iyileştirmeleri uygula. Uygulama kapalıyken bildirim ve süre sonu seçeneklerini karar için ayrı belgeye al.
 
 ## Ayrı karar gerektiren işler
 

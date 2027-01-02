@@ -1,6 +1,6 @@
 # Elver geliştirme devri
 
-Bu not 3026a50 sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
+Bu not 6fbde36 sürümündeki durumu özetler. Yeni bir sohbette önce mevcut dalı, son commit’i ve kaydedilmemiş değişiklikleri kontrol et. Daha yeni değişiklikler varsa kodu esas al. Her büyük paketin sonunda yalnızca değişen bilgileri güncelle.
 
 ## Çalışma alanı ve sınırlar
 
@@ -54,17 +54,18 @@ Flutter ve Dart, Riverpod, Firebase Auth, Cloud Firestore ve Firebase Hosting ku
 - `d06b4e4` İlanlarım’da süresi dolan, kapalı veya tamamlanan ilanı önizlemeli yeni bir ilana kopyalar. Eski başvurular, katılımcılar ve sohbetler önceki ilanda kalır. Tarih, fotoğraflar ve otomatik yenileme kopyalanmaz. Genel taslak korunur. Otomatik yenileme ise aynı ilanın güncel durumunu işlem içinde denetler ve katılımcıları korur. İlan sahibinin süre sonu işlemi tüm başvuru sayfalarını kapsar. Analiz temiz, 536 test geçti (532 ilk tur, dört dilde 4 hedefli tekrar). Test sitesinde index.html ve main.dart.js derlemeyle eşleşti.
 - `ef19ea2` yeni grup iptallerini `cancelled` olarak saklar. Eski `closed` kayıtlarını iptal sayma. Grup sohbeti salt okunur kalır. İptal bildirimi hatasında sonuç mesajından yalnızca eksik katılımcılar tekrar denenir. Liste oturumlar arasında saklanmaz. Süresi başkasınca kapatılan ilan akışa yüklenince sahibi adına bekleyen başvurular uzlaştırılır. 543 Flutter testi geçti (541 ilk turda, 2 hedefli doğrulamada), analiz temiz, 42 emülatör kontrolü geçti. Firestore kuralları ve web test projesine yayımlandı. index.html ve main.dart.js derlemeyle eşleşti.
 - `272f391` topluluk keşfi ve iki yönlü değerlendirme geçmişi için 50 kayıtlık canlı sayfalar ekledi. `lib/core/live_pages.dart` ve `firestore_paging.dart` tarih ve belge kimliğini birlikte kullanır. Üyelikler ayrı sorgulanır. Eksik sayılar alt sınır olarak gösterilir. İlan sahibinin başarılı süre sonu kontrolleri hesap ve ilan dönemine göre UTC gün sonuna dek cihazda tutulur (en fazla 256 kayıt). Görünür bekleyen başvuru varsa kontrol yinelenir. Test projesinde iki değerlendirme dizini ve web yayımlandı. 550 Flutter testi geçti (545 ilk tur, kalan 5 hedefli kontrollerde). Analiz temiz. index.html ve main.dart.js derlemeyle eşleşti.
+- `6fbde36` son kontenjan yarışında web hata aktarımını, dar ekranda şehir etiketini ve doğrulama düğmelerini düzeltti. [Yerel web pilotu](docs/WEB_PILOT.md) 4 Chrome profiliyle 13 kontrolü geçti. Analiz temiz, 556 Flutter testi geçti. Normal web derlemesi test sitesinde doğrulandı. Pilot köprüsünü içeren build/pilot dizinini yayımlama.
 - `3026a50` kayıtlı aramalarda üyelik ve sayfa kapsamı denetimi, eski bildirimlerden güvenli dönüş, aynı ekranda sonraki eşleşmelere geçiş ve sekmeler arasında geri gitmeyen son kontrol kaydı ekledi. Analiz temiz. 556 Flutter testi (554 ilk turda, 2 hedefli testte) ve 46 yerel emülatör kontrolü geçti. Test sitesindeki index.html ve main.dart.js derlemeyle eşleşti.
 
 ## Bilinen sınırlar ve önerilen sıradaki paket
 
 - Topluluk ve değerlendirme filtreleri yüklenen kayıtları kapsıyor. Tüm değerlendirmeler yüklenene kadar ortalama ve dağılım gizlenir. Canlı sayfaların gerçek okuma maliyeti ölçülmedi. İlan önerileri yüklenen kayıtlarla sınırlı. Şehir eşleşmesi grup yöneticisinin yazdığı bölge etiketine dayanıyor. Bunları eksiksiz toplam veya GPS ile doğrulanmış yakınlık gibi sunma.
 - Takip, 20 kayıtlı arama sınırına dahil. Eşleşmeler uygulama açıldığında yüklenen ilanlar üzerinden kontrol ediliyor. Bir turda arama başına en fazla beş aday işlenir. Devam düğmesi yeni turu başlatır. Arka plan bildirimi yok. İki gerçek hesapla uçtan uca doğrulama yapılmadı.
-- Kayıtlı aramalar için herkese açık ve eski tip ilan sorgularının son kontrole kadar yüklenmesi gerekir. Ana akıştaki düğme her basışta bir sonraki sayfayı yükler. Genel aramalarda üye olunan gruplar da doğrulanır. Yerel konu takipleri yalnızca herkese açık ilanları kapsar. Gerçek tarayıcıda çevrimdışı kalıp yeniden bağlanma henüz doğrulanmadı.
+- Kayıtlı aramalar için herkese açık ve eski tip ilan sorgularının son kontrole kadar yüklenmesi gerekir. Ana akıştaki düğme her basışta bir sonraki sayfayı yükler. Genel aramalarda üye olunan gruplar da doğrulanır. Yerel konu takipleri yalnızca herkese açık ilanları kapsar. Chrome ve emülatörle çevrimdışı kalıp yeniden bağlanma, üyelik kaybı ve eski özel ilan bağlantısı doğrulandı.
 - Tekil kayda erişim için sunucu bağlantısı gerekiyor. Eski bildirimde kimlik türetmek için gereken bilgi yoksa ilgili kayıt belirlenemeyebilir. Gerçek hesaplarla yetki değişimi ve çevrimdışı dönüş senaryosu doğrulanmadı.
 - İlanlarım’daki genel sayılar yüklenen sayfalara bağlı. İlan bazında inceleme ve gerekli toplu işlemler ise seçilen ilanın tüm başvurularını okur. İnceleme altışar kart gösterir. Bildirim teslimi garanti edilmez. İşlem özetleri yalnızca kaydedilen durum değişikliklerini sayar. İki hesapla canlı eşzamanlı seçim denenmedi.
 - Süre sonu işlemleri hâlâ istemciye bağlı. İki sekme senaryosu demo deposunda sınandı. Canlı iki hesapla ve ağ kesintisinde doğrulanmadı.
-- [Web yol haritası](PRODUCT_ROADMAP.md) mevcut özellikleri, dört büyük paketi ve bitiş ölçütlerini içerir. Sıradaki çalışma 4. paket olan web pilotu ve son düzeltmelerdir. Her paket sonunda iki belgeyi birlikte güncelle.
+- [Web yol haritası](PRODUCT_ROADMAP.md) mevcut özellikleri, dört büyük paketi ve bitiş ölçütlerini içerir. 4. pakette gerçek test hesaplarıyla arayüz doğrulaması açık. Bağımsız sıradaki çalışma 5. pakette davet ve ilk ziyaret deneyimi. Her paket sonunda iki belgeyi birlikte güncelle.
 
 ## Kota ve teslim düzeni
 
