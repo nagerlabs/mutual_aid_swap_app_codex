@@ -74,11 +74,19 @@ Başlangıç noktaları · `saved_search.dart`, `home_screen.dart`, `focused_pag
 
 **e589262** — [Pilot raporu ve karar belgesi](docs/PILOT_OPERATIONS.md). Mevcut kurallar doğrultusunda herkese açık ilanlar, farklı ilan sahipleri ve tamamlanan ilanlar gösterilir. Canlı veride özel başvurular okunmaz. Geri bildirim aşaması isteğe bağlıdır. Dört dilde 350 piksel genişlikte hata ve tekrar deneme kontrolleri geçti. Canlı hesap ve dış gönderim denenmedi.
 
-## 7. Pilotun açık kalan erişim senaryoları — Sıradaki
+## 7. Pilotun açık kalan erişim senaryoları — Yerel kapsam tamamlandı
 
-- [ ] Engelleme sonrası eski ilan bağlantısı, bildirim ve açık sohbet davranışını iki yönde incele. Mevcut görünürlük kurallarını koruyarak izin verilmeyen işlemlere götüren yolları düzelt. Chrome pilotuna engelleme ve engeli kaldırma kontrolleri ekle.
-- [ ] Kritik pilot adımlarında klavye ve odak denetimini genişlet. Yeni kullanıcı, ilan oluşturma, mesaj ve arşiv akışında önce mevcut testleri kontrol et. Dar ekran, büyük yazı ve koyu görünümde sorunları aynı pakette gider.
-- [ ] İzinli hesap olmadan yapılabilen kontrolleri emülatörde tamamla. Gerçek e-posta doğrulaması ve iki izinli hesapla canlı kullanıcı denemesi ayrı kalır.
+- [x] Engelleme sonrası eski ilan bağlantısı, bildirim ve açık sohbet davranışını iki yönde incele. Mevcut görünürlük kurallarını koruyarak izin verilmeyen işlemlere götüren yolları düzelt. Chrome pilotuna engelleme ve engeli kaldırma kontrolleri ekle.
+- [x] Kritik pilot adımlarında klavye ve odak denetimini genişlet. Yeni kullanıcı, ilan oluşturma, mesaj ve arşiv akışında önce mevcut testleri kontrol et. Dar ekran, büyük yazı ve koyu görünümde sorunları aynı pakette gider.
+- [x] İzinli hesap olmadan yapılabilen kontrolleri emülatörde tamamla. Gerçek e-posta doğrulaması ve iki izinli hesapla canlı kullanıcı denemesi ayrı kalır.
+
+**4096299** — [Yerel pilot](docs/WEB_PILOT.md) 14 Chrome kontrolüyle geçti. İki sekmede aynı hesap, iki yönde engel ve kaldırma, eski ilan ve bildirim hedefleri, mesaj reddi, taslağı kaybetmeden dönüş sınandı. 350 piksel genişlikte klavyeyle dil seçimi ve arşivden vazgeçme, 390 pikselde ilan önizlemesinden dönüş doğrulandı. Test sitesinde izinli hesaplarla e-posta doğrulaması ve tam kullanıcı akışı açık.
+
+## 8. Çevrimdışı web açılışı ve davet gizliliği — Sıradaki
+
+- [ ] web/sw.js ve web/index.html içinde bağlantı kesildiğinde uygulama açılışını incele. Mevcut ağ önceliğini koru. Yükleyici takılı kaldığında dört dilde, erişilebilir yeniden deneme ve bağlantı geri gelince devam yolu sun.
+- [ ] Servis çalışanının gezinme isteklerini sorgu parametreleriyle önbelleğe almasını önle. Davet kodlarını ve özel bağlantıları kayıtlı anahtarlarda bırakma. Güncellemede yalnızca Elver’in eski kabuk önbelleğini temizle.
+- [ ] Yerel Chrome’da servis çalışanı açıkken çevrimdışı yeniden yükleme, davet parametrelerinin korunması, bağlantının geri gelmesi ve önbellek kapsamını denetle. Mevcut veri erişim sınırları devam eder.
 
 ## Ayrı karar gerektiren işler
 
