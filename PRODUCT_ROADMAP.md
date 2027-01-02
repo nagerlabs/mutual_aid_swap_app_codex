@@ -37,17 +37,19 @@ Başlangıç noktaları · `community_repository.dart`, `rating_repository_impl.
 
 **Doğrulama** — Sabit sıralı 201 kayıtla testte ilk istek 50, kalan dört istek 50, 50, 50 ve 1 kayıt döndürdü. Başarısız sayfa tekrarında ilk sayfa yeniden istenmedi. Aynı tarihli 201 toplulukta filtre korundu. İlan sahibinin aynı gün ikinci başarılı kontrolde başvuru sorgusu tekrarlanmadı. Bunlar yerel test ölçümleridir. Sunucuda değişen sayfa sınırları sonraki sayfaları yeniden yükleyebilir. Gerçek Firebase fatura etkisi ölçülmedi.
 
-## 3. Kayıtlı aramalar ve bağlantı kesintisinden dönüş — Sıradaki
+## 3. Kayıtlı aramalar ve bağlantı kesintisinden dönüş — Tamamlandı (`3026a50`)
 
-- [ ] Mevcut sayfalama ve son kontrol mantığını herkese açık, eski tip ve üyelere özel ilanlarda sınayıp eksik kalan aralıkları gider. Üyelik kaybında erişimi yeniden denetle.
-- [ ] Bir aramada beşten fazla eşleşme olduğunda kalanları sonraki kontrolde işle. Aynı ilanı birden fazla takip bulduğunda bildirim tekrarını önle.
-- [ ] Çevrimdışı, eksik sonuç ve gerçekten boş liste durumlarını ayır. Bağlantı dönünce yarım kalan kontrolü sürdür. Erişilemeyen eski bildirimlerden güvenli bir dönüş sun.
+- [x] Mevcut sayfalama ve son kontrol mantığını herkese açık, eski tip ve üyelere özel ilanlarda sınayıp eksik kalan aralıkları gider. Üyelik kaybında erişimi yeniden denetle.
+- [x] Bir aramada beşten fazla eşleşme olduğunda kalanları sonraki kontrolde işle. Aynı ilanı birden fazla takip bulduğunda bildirim tekrarını önle.
+- [x] Çevrimdışı, eksik sonuç ve gerçekten boş liste durumlarını ayır. Bağlantı dönünce yarım kalan kontrolü sürdür. Erişilemeyen eski bildirimlerden güvenli bir dönüş sun.
 
 **Bitiş ölçütü** — Yedi eşleşme, eşit zaman damgaları, kesilen ikinci sayfa ve başarısız bildirim kaydı birlikte sınanır. Erişilebilir eşleşmeler kaybolmaz, erişimi kaldırılan özel içerik gösterilmez.
 
 Başlangıç noktaları · `saved_search.dart`, `home_screen.dart`, `focused_pages.dart`, `notification_repository_impl.dart`.
 
-## 4. İki hesapla web pilotu ve son düzeltmeler
+**Doğrulama** — Aynı anda eklenmiş yedi ilanı iki takiple sınayan test, hem normal akışta hem ikinci sayfa ve bildirim hatasından sonra yedi tekil kayıt üretti. Yetki değişiminde kayıt açma ve bildirim oluşturma kontrolleri emülatörde geçti. Gerçek tarayıcı ağ kesintisi 4. pakette.
+
+## 4. İki hesapla web pilotu ve son düzeltmeler — Sıradaki
 
 - [ ] Test ortamında izinli iki hesapla davet, ilan, başvuru, seçim, buluşma, tamamlama, karşılıklı değerlendirme ve arşiv akışını doğrula. İptal ve süre sonu yollarını ayrıca dene.
 - [ ] İki ayrı tarayıcı oturumunda ağ kesintisi, üyelik kaybı ve engelleme sonrasında eski bağlantıları kontrol et. Son kontenjan için iki aday ve bir ilan sahibi gerektiren yarışı emülatörde üç kimlikle sına.
