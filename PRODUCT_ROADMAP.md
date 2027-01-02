@@ -67,10 +67,18 @@ Başlangıç noktaları · `saved_search.dart`, `home_screen.dart`, `focused_pag
 
 **e2a8af6** — Dört dilde, tarayıcı dilinden farklı bir seçimle davet geçişi ve klavye odağı doğrulandı. İlk açılışta dil önizlenir ve kullanıcı onaylayabilir. Kayıtlı tercih korunur. Statik QR genel davet içindir, özel ilan ve grup bağlantılarını taşımaz.
 
-## 6. Pilotun izlenmesi ve geri bildirim — Sıradaki
+## 6. Pilotun izlenmesi ve geri bildirim — Tamamlandı
 
-- [ ] Mevcut pilot ölçümlerini ve geri bildirim akışını incele. İlk ilan, ilk yanıt ve tamamlamada hangi bilgiler eksik kalıyor belirle. Eksik veriyle yanıltıcı oran gösterme.
-- [ ] İzin veya maliyet gerektirmeyen iyileştirmeleri uygula. Uygulama kapalıyken bildirim ve süre sonu seçeneklerini karar için ayrı belgeye al.
+- [x] Mevcut pilot ölçümlerini ve geri bildirim akışını incele. İlk ilan, ilk yanıt ve tamamlamada hangi bilgiler eksik kalıyor belirle. Eksik veriyle yanıltıcı oran gösterme.
+- [x] İzin veya maliyet gerektirmeyen iyileştirmeleri uygula. Uygulama kapalıyken bildirim ve süre sonu seçeneklerini karar için ayrı belgeye al.
+
+**e589262** — [Pilot raporu ve karar belgesi](docs/PILOT_OPERATIONS.md). Mevcut kurallar doğrultusunda herkese açık ilanlar, farklı ilan sahipleri ve tamamlanan ilanlar gösterilir. Canlı veride özel başvurular okunmaz. Geri bildirim aşaması isteğe bağlıdır. Dört dilde 350 piksel genişlikte hata ve tekrar deneme kontrolleri geçti. Canlı hesap ve dış gönderim denenmedi.
+
+## 7. Pilotun açık kalan erişim senaryoları — Sıradaki
+
+- [ ] Engelleme sonrası eski ilan bağlantısı, bildirim ve açık sohbet davranışını iki yönde incele. Mevcut görünürlük kurallarını koruyarak izin verilmeyen işlemlere götüren yolları düzelt. Chrome pilotuna engelleme ve engeli kaldırma kontrolleri ekle.
+- [ ] Kritik pilot adımlarında klavye ve odak denetimini genişlet. Yeni kullanıcı, ilan oluşturma, mesaj ve arşiv akışında önce mevcut testleri kontrol et. Dar ekran, büyük yazı ve koyu görünümde sorunları aynı pakette gider.
+- [ ] İzinli hesap olmadan yapılabilen kontrolleri emülatörde tamamla. Gerçek e-posta doğrulaması ve iki izinli hesapla canlı kullanıcı denemesi ayrı kalır.
 
 ## Ayrı karar gerektiren işler
 
