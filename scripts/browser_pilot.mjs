@@ -57,7 +57,7 @@ const errors = [];
 const report = (label) => console.log('PASS', label);
 async function open(lang, width, theme = 'light') {
   const ctx = await browser.newContext({
-    locale: lang,
+    locale: lang === 'en' ? 'tr' : 'en',
     colorScheme: theme,
     viewport: { width, height: width > 600 ? 900 : 800 },
     serviceWorkers: 'block',
@@ -85,7 +85,15 @@ async function open(lang, width, theme = 'light') {
     waitUntil: 'domcontentloaded',
   });
   const link = page.locator('#openApp');
-  assert.equal(await link.getAttribute('href'), '/?ref=pilot');
+  const button = page.locator('#langs button[lang="' + lang + '"]');
+  await button.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await button.getAttribute('aria-current'), 'true');
+  assert.ok(await button.evaluate((b) => b === document.activeElement));
+  assert.equal(new URL(page.url()).searchParams.get('lang'), lang);
+  const target = '/?ref=pilot&lang=' + lang;
+  assert.equal(await link.getAttribute('href'), target);
+  await page.screenshot({ path: resolve(root, 'invite-' + lang + '.png') });
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -93,7 +101,7 @@ async function open(lang, width, theme = 'light') {
   );
   await link.focus();
   await page.keyboard.press('Enter');
-  await page.waitForURL(url + '?ref=pilot');
+  await page.waitForURL(new URL(target, url).href);
   report(lang + ' keyboard invitation and landing width');
   await page.waitForFunction(
     () => typeof window.elverPilot === 'function',
@@ -116,6 +124,7 @@ async function open(lang, width, theme = 'light') {
     }
     throw new Error(lang + ' ' + op + ' did not reach ' + expect);
   };
+  assert.equal(await run('language'), lang);
   await wait('online');
   await page.locator('#elver-loading').waitFor({ state: 'detached' });
   return { ctx, page, run, wait, uid: await run('who') };

@@ -13,6 +13,7 @@ import 'package:mutual_aid_swap_app/core/chat_meeting.dart';
 import 'package:mutual_aid_swap_app/core/deep_link.dart';
 import 'package:mutual_aid_swap_app/core/demo/demo_store.dart';
 import 'package:mutual_aid_swap_app/core/providers.dart';
+import 'package:mutual_aid_swap_app/core/locale_provider.dart';
 import 'package:mutual_aid_swap_app/core/repositories/safety_repository.dart';
 import 'package:mutual_aid_swap_app/main.dart' show MyApp;
 
@@ -33,7 +34,9 @@ Future<void> main() async {
   final store = DemoStore.instance;
   await store.init();
   final platform = WidgetsBinding.instance.platformDispatcher;
-  final lang = platform.locale.languageCode;
+  await DeepLink.captureInitial();
+  final scope = ProviderContainer();
+  final lang = scope.read(localeProvider)!.languageCode;
   store.setDemoMode(false);
   store.setLanguageCode(lang);
   store.setLanguageChosen();
@@ -41,10 +44,8 @@ Future<void> main() async {
   store.setTranslateMessages(false);
   store.setPresenceEnabled(false);
   store.setThemeMode(platform.platformBrightness.name);
-  await DeepLink.captureInitial();
   final user = await FirebaseAuth.instance.authStateChanges().first ??
       (await FirebaseAuth.instance.signInAnonymously()).user!;
-  final scope = ProviderContainer();
   final uid = user.uid;
   final repo = scope.read(requestRepositoryProvider);
   final apps = scope.read(applicationRepositoryProvider);
@@ -57,6 +58,8 @@ Future<void> main() async {
     final String id = input['id'] ?? '';
     final String peer = input['peer'] ?? '';
     switch (input['op']) {
+      case 'language':
+        return lang;
       case 'who':
         return uid;
       case 'online':

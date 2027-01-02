@@ -30,7 +30,13 @@ abstract final class DeepLink {
         kAcceptedHosts.contains(host);
   }
 
-  /// Listing id waiting to be opened by the home screen, if any.
+  static String? invitationLanguage;
+  static String? parseLanguage(Uri uri) {
+    if (!isAcceptedHost(uri)) return null;
+    final codes = uri.queryParametersAll['lang'];
+    return codes != null && codes.length == 1 ? codes.single : null;
+  }
+
   static String? pendingListingId;
   static InviteVisit? pendingVisit;
   static InviteVisit? parseVisit(Uri uri) {
@@ -85,6 +91,7 @@ abstract final class DeepLink {
     try {
       // Web: the PWA URL itself. Non-web Uri.base is a file path
       // with no query, so this is a harmless no-op there.
+      if (kIsWeb) invitationLanguage = parseLanguage(Uri.base);
       pendingListingId = parseListingId(Uri.base);
       pendingVisit = parseVisit(Uri.base);
       pendingCommunityId = parseCommunityId(Uri.base);

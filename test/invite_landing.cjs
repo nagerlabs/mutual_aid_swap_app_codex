@@ -27,6 +27,7 @@ for (const lang of ['en','tr','nl','de']) {
   const strings = JSON.parse(fs.readFileSync('lib/l10n/app_' + lang + '.arb','utf8'));
   for (const visit of ['week','eindhoven']) {
     const {element, params} = openLanding('?visit='+visit+'&ref=invite_'+visit+'&lang='+lang);
+    assert.equal(params.get('lang'),lang);
     assert.equal(params.get('visit'),visit);
     assert.equal(params.get('ref'),'invite_'+visit);
     assert.equal(element('pitch').textContent,visit==='week'?strings.inviteWeekText:strings.inviteArrivalText);
@@ -38,6 +39,10 @@ for (const lang of ['en','tr','nl','de']) {
     }
   }
 }
+assert.equal(openLanding('?lang=constructor').params.get('lang'),'en');
+assert.equal(openLanding('?lang=tr&code=secret').params.has('code'),false);
+const group = openLanding('?community=abc&code=A%2BB&lang=de&ref=pilot').params;
+assert.deepEqual(Object.fromEntries(group),{ref:'pilot', community:'abc', code:'A+B', lang:'de'});
 assert.equal(openLanding('?visit=week&listing=123').params.get('visit'),null);
 assert.equal(openLanding('?visit=other').params.get('visit'),null);
 const community = openLanding('?community=abc&code=123&visit=eindhoven').params;

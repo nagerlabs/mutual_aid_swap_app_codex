@@ -1,4 +1,6 @@
 import 'package:mutual_aid_swap_app/core/providers.dart';
+import 'package:mutual_aid_swap_app/core/locale_provider.dart'
+    show initialLocale;
 import 'package:mutual_aid_swap_app/core/repositories/demo_repositories.dart';
 import 'package:mutual_aid_swap_app/core/repositories/notification_repository.dart';
 import 'package:flutter/services.dart';
@@ -106,6 +108,25 @@ class _InterruptedNotices extends DemoNotificationRepository {
 }
 
 void main() {
+  test('Invitation language previews only on a fresh visit', () {
+    Locale? preview(String query, {String saved = '', bool chosen = false}) {
+      final uri = Uri.parse('https://elver-codex.web.app/?ref=test&$query');
+      return initialLocale(
+          saved: saved, chosen: chosen, hint: DeepLink.parseLanguage(uri));
+    }
+
+    for (final code in ['en', 'tr', 'de', 'nl']) {
+      expect(preview('lang=$code'), Locale(code));
+      expect(preview('lang=$code', chosen: true), isNull);
+      expect(preview('lang=$code', saved: 'nl'), const Locale('nl'));
+    }
+    expect(preview('lang=invalid'), isNull);
+    expect(preview('lang=tr&lang=en'), isNull);
+    expect(preview('listing=abc'), isNull);
+    expect(DeepLink.parseLanguage(Uri.parse('https://example.org/?lang=en')),
+        isNull);
+  });
+
   test('saved search resumes equal timestamps in id order across app opens',
       () {
     final end = DateTime.now().toUtc();

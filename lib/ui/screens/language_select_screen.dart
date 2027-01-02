@@ -32,11 +32,10 @@ class _LanguageSelectScreenState extends ConsumerState<LanguageSelectScreen> {
   @override
   void initState() {
     super.initState();
-    // Preselect the device language when supported, so most people
-    // just tap Continue.
-    final device = WidgetsBinding.instance.platformDispatcher.locale;
-    _selected = supportedLanguageCodes.contains(device.languageCode)
-        ? device.languageCode
+    final preview = ref.read(localeProvider) ??
+        WidgetsBinding.instance.platformDispatcher.locale;
+    _selected = supportedLanguageCodes.contains(preview.languageCode)
+        ? preview.languageCode
         : 'en';
   }
 

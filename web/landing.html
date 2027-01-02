@@ -51,6 +51,19 @@
     footer{border-top:1px solid var(--line);padding-top:16px}
     footer a{color:var(--green)}
     [hidden]{display:none}
+    :focus-visible{outline:3px solid #995000;outline-offset:4px}
+    .welcome>*{min-width:0}
+    h1,.btn,.qr,.pitch{overflow-wrap:anywhere;hyphens:auto}
+    .langs{flex-wrap:wrap}
+    @media(prefers-color-scheme:dark){
+      :root{color-scheme:dark;--paper:#0c181b;--ink:#ecf6f3;--line:#364749;--green:#80e0c3}
+      .pitch,.btn-disabled{color:#bed1cb}
+      .btn-primary,.langs button[aria-current=true]{color:#072c22}
+      .btn-ghost:hover,.langs button[aria-current=false]:hover,.ios,.qr{background:#192d2e}
+      .qr img{background:white;border-radius:12px;padding:6px}
+      .soon{background:#492d1e;color:#ffd7b1}
+      :focus-visible{outline-color:#ffa862}
+    }
     @media(max-width:760px){
       main{max-width:520px;padding:0 18px 24px}
       header{padding:10px 0;gap:4px}
@@ -100,7 +113,7 @@
     </div>
     </div>
 
-    <section class="ios" id="installHelp" hidden>
+    <section class="ios" id="installHelp" tabindex="-1" aria-labelledby="installHelpTitle" hidden>
       <h2 id="installHelpTitle"></h2>
       <ol id="installHelpSteps"></ol>
       <p id="installHelpNote"></p>
@@ -195,8 +208,25 @@
     if (visit) appParams.set('visit',visit);
     if (community) appParams.set('community', community);
     if (community && code) appParams.set('code', code);
-    var appUrl = '/' + (appParams.toString() ? '?' + appParams.toString() : '');
-    document.getElementById('openApp').href = appUrl;
+    var names = {en:'English', tr:'Türkçe', nl:'Nederlands', de:'Deutsch'};
+    var labels = {en:'Language', tr:'Dil', nl:'Taal', de:'Sprache'};
+    var nav = document.getElementById('langs');
+    var buttons = {};
+    Object.keys(STRINGS).forEach(function (code) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.lang = code;
+      b.textContent = code.toUpperCase();
+      b.setAttribute('aria-label', names[code]);
+      b.addEventListener('click', function () {
+        render(code);
+        var next = new URL(location.href);
+        next.searchParams.set('lang', code);
+        history.replaceState(history.state, '', next);
+      });
+      nav.appendChild(b);
+      buttons[code] = b;
+    });
 
     var androidBtn = document.getElementById('androidBtn');
     if (PLAY_URL) {
@@ -225,6 +255,7 @@
       btn.disabled = true;
       btn.classList.add('btn-disabled');
       document.getElementById('installHelp').hidden = true;
+      isStandalone = true;
       var t = STRINGS[currentLang];
       if (t) document.querySelector('#installBtn .label').textContent = t.installed;
     }
@@ -240,7 +271,9 @@
         // made a shortcut".
         var help = document.getElementById('installHelp');
         help.hidden = false;
-        help.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        help.focus({preventScroll:true});
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        help.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
       }
     });
     // Service worker + manifest make this page itself
@@ -266,6 +299,12 @@
       currentLang = lang;
       var t = STRINGS[lang];
       document.documentElement.lang = lang;
+      appParams.set('lang', lang);
+      document.getElementById('openApp').href = '/?' + appParams.toString();
+      nav.setAttribute('aria-label', labels[lang]);
+      Object.keys(buttons).forEach(function (code) {
+        buttons[code].setAttribute('aria-current', code === lang ? 'true' : 'false');
+      });
       var selected = visit && visits[lang][visit];
       document.getElementById('tagline').textContent = selected ? selected[0] : t.tagline;
       document.getElementById('pitch').textContent = selected ? selected[1] : t.pitch;
@@ -303,16 +342,7 @@
       document.getElementById('privacyLink').hash = docLang;
       document.getElementById('safetyLink').textContent = t.safety;
       document.getElementById('safetyLink').hash = docLang;
-      var nav = document.getElementById('langs');
-      nav.innerHTML = '';
-      Object.keys(STRINGS).forEach(function (code) {
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = code.toUpperCase();
-        b.setAttribute('aria-current', code === lang ? 'true' : 'false');
-        b.addEventListener('click', function () { render(code); });
-        nav.appendChild(b);
-      });
+      document.title = 'Elver — ' + document.getElementById('tagline').textContent;
     }
     render(pickLang());
   </script>
